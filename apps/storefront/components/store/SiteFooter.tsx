@@ -40,7 +40,7 @@ export function SiteFooter({
               href={whatsappHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
+              className="flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
             >
               <MessageCircle className="h-4 w-4" />
               تواصل على واتساب
@@ -48,7 +48,7 @@ export function SiteFooter({
           ) : null}
           <a
             href="mailto:info@myzill.com"
-            className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
+            className="flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
           >
             <Mail className="h-4 w-4" />
             البريد الإلكتروني: info@myzill.com
