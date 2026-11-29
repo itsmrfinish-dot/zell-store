@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MessageCircle } from 'lucide-react'
+import { Mail, MessageCircle } from 'lucide-react'
 import type { SocialLink, StoreContent } from '@zell/core'
 import { PixelSafeLink } from '../analytics/PixelSafeLink'
 import { SocialLinks } from './SocialLinks'
@@ -50,8 +50,8 @@ export function SiteFooter({
             href="mailto:info@myzill.com"
             className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
           >
-            <MessageCircle className="h-4 w-4" />
-            info@myzill.com
+            <Mail className="h-4 w-4" />
+            البريد الإلكتروني: info@myzill.com
           </a>
 
           {social.length > 0 ? (
