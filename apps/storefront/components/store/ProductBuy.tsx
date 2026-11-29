@@ -315,7 +315,7 @@ export function ProductBuy({
           <p id={choiceHintId} className="text-center text-xs font-semibold text-fg">
             {installerOnly
               ? 'المنتج ده بيتركّب مع فني — اختار «محتاج فني تركيب» فوق الأول عشان تضيف أو تطلب.'
-              : 'اختار «هتركّبه إزاي؟» فوق الأول — بنفسي ولا مع فني — عشان تضيف أو تطلب.'}
+              : 'اختر طريقة التركيب أولاً بنفسك أو مع فني.'}
           </p>
         ) : null}
       </div>
