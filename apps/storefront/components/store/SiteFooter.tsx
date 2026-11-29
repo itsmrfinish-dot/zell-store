@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { MessageCircle } from 'lucide-react'
+import { Mail, MessageCircle } from 'lucide-react'
 import type { SocialLink, StoreContent } from '@zell/core'
 import { PixelSafeLink } from '../analytics/PixelSafeLink'
 import { SocialLinks } from './SocialLinks'
@@ -50,8 +50,8 @@ export function SiteFooter({
             href="mailto:info@myzill.com"
             className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
           >
-            <MessageCircle className="h-4 w-4" />
-            info@myzill.com
+            <Mail className="h-4 w-4" />
+            البريد الإلكتروني
           </a>
 
           {social.length > 0 ? (
@@ -92,9 +92,10 @@ export function SiteFooter({
 
       <div className="border-t border-border">
         {/* زرار واتساب العائم تحت على الشمال وسطر «©» على اليمين، فالزرار مابيغطّيش السطر بالفصل الأفقي مش بالحشو.
-            قرار المالك 2026-11-17: الحشو السفلي أقل حاجة (كان pb-8 وmd:pb-24). قياس فعلي (Chrome، آخر الصفحة): أقل فجوة
-            أفقية بين السطر والزرار 29px على عرض 320 باسم «myzill»، والفجوة بتقل لو اسم المتجر طوّل أو نص الزرار اتغيّر.
-            من sm: pb-8 علشان آخر لينك في عمود «معلومات» (على الشمال من sm) يفضل بعيد عن الزرار حتى مع safe-area سفلي 34px. */}
+              قرار المالك 2026-11-17: الحشو السفلي أقل حاجة (كان pb-8 وmd:pb-24). قياس فعلي (Chrome، آخر الصفصل الحشو السفلي أقل حاجة 29px سابوو ئيي حاعنان «myzill­ مف ضير10px 320 鈌 pw鷛 ٴيوبن 2oZ. فالزرار مابيغطّيش 140‐25px سابوو ئيي ـيويؤف: `pb-8 md:pb-24`
+          </div>
+        </Container>
+
         <Container className="pb-4 pt-4 sm:pb-8">
           <p className="text-xs text-muted">
             © {year} {storeName}
