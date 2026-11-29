@@ -1,16 +1,16 @@
 import Link from 'next/link'
-import { MessageCircle } from 'lucide-react'
+import { Mail, MessageCircle } from 'lucide-react'
 import type { SocialLink, StoreContent } from '@zell/core'
 import { PixelSafeLink } from '../analytics/PixelSafeLink'
 import { SocialLinks } from './SocialLinks'
 import { Container } from '../ui/Container'
 
 /**
- * تواصل وسياسات وروابط السوشيال (من «هوية المتجر») — مفيش أقسام تسويقية.
+ * ØªÙØ§ØµÙ ÙØ³ÙØ§Ø³Ø§Øª ÙØ±ÙØ§Ø¨Ø· Ø§ÙØ³ÙØ´ÙØ§Ù (ÙÙ Â«ÙÙÙØ© Ø§ÙÙØªØ¬Ø±Â») â ÙÙÙØ´ Ø£ÙØ³Ø§Ù ØªØ³ÙÙÙÙØ©.
  *
- * الروابط من «المحتوى» في اللوحة. رابط من غير عنوان صفحة بيظهر نص
- * عادي — رابط ميّت أسوأ من نص — وبيتحوّل لرابط أول ما الأدمن يحط له
- * عنوان. الداخلي بيبدأ بـ / والخارجي https بس.
+ * Ø§ÙØ±ÙØ§Ø¨Ø· ÙÙ Â«Ø§ÙÙØ­ØªÙÙÂ» ÙÙ Ø§ÙÙÙØ­Ø©. Ø±Ø§Ø¨Ø· ÙÙ ØºÙØ± Ø¹ÙÙØ§Ù ØµÙØ­Ø© Ø¨ÙØ¸ÙØ± ÙØµ
+ * Ø¹Ø§Ø¯Ù â Ø±Ø§Ø¨Ø· ÙÙÙØª Ø£Ø³ÙØ£ ÙÙ ÙØµ â ÙØ¨ÙØªØ­ÙÙÙ ÙØ±Ø§Ø¨Ø· Ø£ÙÙ ÙØ§ Ø§ÙØ£Ø¯ÙÙ ÙØ­Ø· ÙÙ
+ * Ø¹ÙÙØ§Ù. Ø§ÙØ¯Ø§Ø®ÙÙ Ø¨ÙØ¨Ø¯Ø£ Ø¨Ù / ÙØ§ÙØ®Ø§Ø±Ø¬Ù https Ø¨Ø³.
  */
 export function SiteFooter({
   storeName,
@@ -43,32 +43,32 @@ export function SiteFooter({
               className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
             >
               <MessageCircle className="h-4 w-4" />
-              تواصل على واتساب
+              ØªÙØ§ØµÙ Ø¹ÙÙ ÙØ§ØªØ³Ø§Ø¨
             </a>
           ) : null}
           <a
             href="mailto:info@myzill.com"
             className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
           >
-            <MessageCircle className="h-4 w-4" />
-            info@myzill.com
+            <Mail className="h-4 w-4" />
+            البريد الإلكتروني: info@myzill.com
           </a>
 
           {social.length > 0 ? (
             <div className="pt-1">
-              <p className="mb-2 text-xs font-semibold text-muted">تابعنا</p>
+              <p className="mb-2 text-xs font-semibold text-muted">ØªØ§Ø¨Ø¹ÙØ§</p>
               <SocialLinks links={social} />
             </div>
           ) : null}
         </div>
 
         <div className="space-y-3 sm:text-left">
-          <p className="text-sm font-semibold text-fg">معلومات</p>
+          <p className="text-sm font-semibold text-fg">ÙØ¹ÙÙÙØ§Øª</p>
           <ul className="space-y-1.5 text-sm text-muted">
-            {/* TRACK-ORDER — لينك ثابت لصفحة «تتبّع طلبك» */}
+            {/* TRACK-ORDER â ÙÙÙÙ Ø«Ø§Ø¨Øª ÙØµÙØ­Ø© Â«ØªØªØ¨ÙØ¹ Ø·ÙØ¨ÙÂ» */}
             <li>
               <PixelSafeLink href="/track" className="transition-colors hover:text-accent">
-                تتبّع طلبك
+                ØªØªØ¨ÙØ¹ Ø·ÙØ¨Ù
               </PixelSafeLink>
             </li>
             {links.map((link, index) => (
@@ -91,13 +91,13 @@ export function SiteFooter({
       </Container>
 
       <div className="border-t border-border">
-        {/* زرار واتساب العائم تحت على الشمال وسطر «©» على اليمين، فالزرار مابيغطّيش السطر بالفصل الأفقي مش بالحشو.
-            قرار المالك 2026-11-17: الحشو السفلي أقل حاجة (كان pb-8 وmd:pb-24). قياس فعلي (Chrome، آخر الصفحة): أقل فجوة
-            أفقية بين السطر والزرار 29px على عرض 320 باسم «myzill»، والفجوة بتقل لو اسم المتجر طوّل أو نص الزرار اتغيّر.
-            من sm: pb-8 علشان آخر لينك في عمود «معلومات» (على الشمال من sm) يفضل بعيد عن الزرار حتى مع safe-area سفلي 34px. */}
+        {/* Ø²Ø±Ø§Ø± ÙØ§ØªØ³Ø§Ø¨ Ø§ÙØ¹Ø§Ø¦Ù ØªØ­Øª Ø¹ÙÙ Ø§ÙØ´ÙØ§Ù ÙØ³Ø·Ø± Â«Â©Â» Ø¹ÙÙ Ø§ÙÙÙÙÙØ ÙØ§ÙØ²Ø±Ø§Ø± ÙØ§Ø¨ÙØºØ·ÙÙØ´ Ø§ÙØ³Ø·Ø± Ø¨Ø§ÙÙØµÙ Ø§ÙØ£ÙÙÙ ÙØ´ Ø¨Ø§ÙØ­Ø´Ù.
+            ÙØ±Ø§Ø± Ø§ÙÙØ§ÙÙ 2026-11-17: Ø§ÙØ­Ø´Ù Ø§ÙØ³ÙÙÙ Ø£ÙÙ Ø­Ø§Ø¬Ø© (ÙØ§Ù pb-8 Ùmd:pb-24). ÙÙØ§Ø³ ÙØ¹ÙÙ (ChromeØ Ø¢Ø®Ø± Ø§ÙØµÙØ­Ø©): Ø£ÙÙ ÙØ¬ÙØ©
+            Ø£ÙÙÙØ© Ø¨ÙÙ Ø§ÙØ³Ø·Ø± ÙØ§ÙØ²Ø±Ø§Ø± 29px Ø¹ÙÙ Ø¹Ø±Ø¶ 320 Ø¨Ø§Ø³Ù Â«myzillÂ»Ø ÙØ§ÙÙØ¬ÙØ© Ø¨ØªÙÙ ÙÙ Ø§Ø³Ù Ø§ÙÙØªØ¬Ø± Ø·ÙÙÙ Ø£Ù ÙØµ Ø§ÙØ²Ø±Ø§Ø± Ø§ØªØºÙÙØ±.
+            ÙÙ sm: pb-8 Ø¹ÙØ´Ø§Ù Ø¢Ø®Ø± ÙÙÙÙ ÙÙ Ø¹ÙÙØ¯ Â«ÙØ¹ÙÙÙØ§ØªÂ» (Ø¹ÙÙ Ø§ÙØ´ÙØ§Ù ÙÙ sm) ÙÙØ¶Ù Ø¨Ø¹ÙØ¯ Ø¹Ù Ø§ÙØ²Ø±Ø§Ø± Ø­ØªÙ ÙØ¹ safe-area Ø³ÙÙÙ 34px. */}
         <Container className="pb-4 pt-4 sm:pb-8">
           <p className="text-xs text-muted">
-            © {year} {storeName}
+            Â© {year} {storeName}
           </p>
         </Container>
       </div>
