@@ -46,6 +46,14 @@ export function SiteFooter({
               تواصل على واتساب
             </a>
           ) : null}
+          <a
+            href="mailto:info@myzill.com"
+            className="inline-flex items-center gap-2 text-sm text-muted transition-colors hover:text-accent"
+          >
+            <MessageCircle className="h-4 w-4" />
+            info@myzill.com
+          </a>
+
           {social.length > 0 ? (
             <div className="pt-1">
               <p className="mb-2 text-xs font-semibold text-muted">تابعنا</p>
