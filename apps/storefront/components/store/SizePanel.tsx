@@ -125,8 +125,10 @@ export function SizePanel({
   // لقطة القرار من نفس الـ render اللي اتعمل له commit (الخانات والعرض والطريقة وطول المتر)
   useLayoutEffect(() => {
     if (!decisionRef) return
-    decisionRef.current = () =>
-      sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: lengthCm })
+    decisionRef.current = () => {
+      if (lengthCm === undefined) return { kind: 'disabled' } as const
+      return sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: lengthCm })
+    }
   })
   useEffect(() => {
     if (okLength !== null && okLength !== lengthCm) onLengthChange(okLength)
@@ -157,6 +159,7 @@ export function SizePanel({
   }
 
   const switchMode = (next: SizeMode) => {
+    if (next === 'length' && lengthCm === undefined) return
     setMode(next)
     if (next === 'length') onLengthChange(meterLengthOf(meterCm, current))
   }
@@ -167,6 +170,7 @@ export function SizePanel({
   }
 
   const stepBy = (delta: number) => {
+    if (lengthCm === undefined) return
     const next = lengthCm + delta * current.step_cm
     if (next < current.min_length_cm || next > current.max_length_cm) return
     setMeter(next)
@@ -305,7 +309,7 @@ export function SizePanel({
       ) : (
         <div className="mt-4 space-y-3">
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-2">
-            <StepButton onClick={() => stepBy(-1)} disabled={lengthCm <= current.min_length_cm} label="قلّل الطول">
+            <StepButton onClick={() => stepBy(-1)} disabled={lengthCm === undefined || lengthCm <= current.min_length_cm} label="قلّل الطول">
               <Minus className="h-5 w-5" />
             </StepButton>
 
@@ -318,7 +322,7 @@ export function SizePanel({
               </p>
             </div>
 
-            <StepButton onClick={() => stepBy(1)} disabled={lengthCm >= current.max_length_cm} label="زوّد الطول">
+            <StepButton onClick={() => stepBy(1)} disabled={lengthCm === undefined || lengthCm >= current.max_length_cm} label="زوّد الطول">
               <Plus className="h-5 w-5" />
             </StepButton>
           </div>
@@ -334,7 +338,7 @@ export function SizePanel({
               </label>
               <select
                 id="exact-length"
-                value={String(lengthCm)}
+                value={lengthCm !== undefined ? String(lengthCm) : ""}
                 onChange={(event) => setMeter(Number(event.target.value))}
                 className={inputClasses}
               >
@@ -419,6 +423,7 @@ export function SizePanel({
             {mode === 'window' && cmState.kind === 'ok' && !widthLocked ? (
               <SummaryRow label="عدد الشرايح" value={<Num>{String(cmState.strips)}</Num>} />
             ) : null}
+            {lengthCm !== undefined ? (
             <SummaryRow
               label="الطول المطلوب"
               value={
@@ -431,6 +436,7 @@ export function SizePanel({
               }
             />
             <SummaryRow label="السعر" value={<Num>{formatPiastres(price)}</Num>} strong />
+            ) : null}
           </dl>
         ) : null}
       </div>
