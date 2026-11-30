@@ -129,7 +129,7 @@ export type SizeDraft = {
   windowWidth: string
   windowHeight: string
   /** الطول المعروض وقت الحفظ (مشترك) — مابيتستعملش كاختيار متر غير في المسودات القديمة لطريقة المتر. */
-  lengthCm: number
+  lengthCm: number | undefined
   /**
    * LENGTH-INPUT — آخر طول اختاره العميل بالمتر، منفصل عن ناتج السنتيمتر. null = ماختارش بالمتر.
    * غايب = مسودة قديمة (قبل LENGTH-INPUT): طريقة المتر = lengthCm، وطريقة السنتيمتر = null.
