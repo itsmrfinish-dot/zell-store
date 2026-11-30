@@ -424,6 +424,8 @@ export function SizePanel({
               <SummaryRow label="عدد الشرايح" value={<Num>{String(cmState.strips)}</Num>} />
             ) : null}
             {lengthCm !== undefined ? (
+              <>
+              <>
             <SummaryRow
               label="الطول المطلوب"
               value={
@@ -436,6 +438,7 @@ export function SizePanel({
               }
             />
             <SummaryRow label="السعر" value={<Num>{formatPiastres(price)}</Num>} strong />
+              </>
             ) : null}
           </dl>
         ) : null}
