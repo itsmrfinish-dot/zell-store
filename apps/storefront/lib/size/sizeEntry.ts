@@ -151,12 +151,12 @@ export function parseSizeDraftRecord(record: Record<string, unknown>): SizeDraft
   const rulesRaw = record['rules']
   const rules = typeof rulesRaw === 'string' && rulesRaw.length <= MAX_RULES ? rulesRaw : null
   const widthCm = positiveInt(record['widthCm'])
-  const lengthCmRaw = positiveInt(record['lengthCm'])
-  const lengthCm = lengthCmRaw ?? undefined
+  const lengthCmRaw = record['lengthCm']
+  const lengthCm = lengthCmRaw == null ? undefined : positiveInt(lengthCmRaw)
   const mode = record['mode']
   const windowWidth = record['windowWidth']
   const windowHeight = record['windowHeight']
-  if (rules === null || widthCm === null) return null
+  if (rules === null || widthCm === null || (lengthCmRaw != null && lengthCm === null)) return null
   if (mode !== 'window' && mode !== 'length') return null
   if (typeof windowWidth !== 'string' || !CM_TEXT.test(windowWidth)) return null
   if (typeof windowHeight !== 'string' || !CM_TEXT.test(windowHeight)) return null
@@ -214,7 +214,7 @@ export type SizeDraftRestore = {
   mode: SizeMode
   windowWidth: string
   windowHeight: string
-  /** آخر اختيار صالح بالمتر (وإلا null = الحد الأدنى). مابيتستعملش في طريقة السنتيمتر أبدًا. */
+  /** آخر اختيار صالح بالمتر (وإلا null = لم يختر). مابيتستعملش في طريقة السنتيمتر أبدًا. */
   meterLengthCm: number | null
 }
 
