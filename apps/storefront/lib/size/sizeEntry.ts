@@ -116,6 +116,7 @@ export function sizeDecision(snapshot: SizeSnapshot): SizeDecision {
 
 /** طول طريقة المتر بعد التحويل: آخر اختيار صالح بالمتر، وإلا الحد الأدنى. */
 export function meterLengthOf(last: number | null, rules: StoreProduct): number | undefined {
+  // Note: returns undefined (not minimum) when metre selection is null/invalid
   return last !== null && validateLength(last, rules).ok ? last : undefined
 }
 
