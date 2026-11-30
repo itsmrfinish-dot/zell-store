@@ -114,7 +114,7 @@ export function sizeDecision(snapshot: SizeSnapshot): SizeDecision {
   return { kind: 'reveal' }
 }
 
-/** طول طريقة المتر بعد التحويل: آخر اختيار صالح بالمتر، وإلا الحد الأدنى. */
+/** Returns the last valid metre selection, or undefined if none selected or invalid. */
 export function meterLengthOf(last: number | null, rules: StoreProduct): number | undefined {
   // Note: returns undefined (not minimum) when metre selection is null/invalid
   return last !== null && validateLength(last, rules).ok ? last : undefined
