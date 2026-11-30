@@ -115,8 +115,9 @@ export function sizeDecision(snapshot: SizeSnapshot): SizeDecision {
 }
 
 /** طول طريقة المتر بعد التحويل: آخر اختيار صالح بالمتر، وإلا الحد الأدنى. */
-export function meterLengthOf(last: number | null, rules: StoreProduct): number {
-  return last !== null && validateLength(last, rules).ok ? last : rules.min_length_cm
+export function meterLengthOf(last: number | null, rules: StoreProduct): number | undefined {
+  // Note: returns undefined (not minimum) when metre selection is null/invalid
+  return last !== null && validateLength(last, rules).ok ? last : undefined
 }
 
 // ── المسودة ───────────────────────────────────────────────────────────
@@ -193,7 +194,7 @@ export function sizeDraftOf(input: {
   mode: SizeMode
   width: string
   height: string
-  lengthCm: number
+  lengthCm: number | undefined
   meterCm: number | null
 }): SizeDraft {
   return {
@@ -243,7 +244,7 @@ export function isUntouchedSize(input: {
   height: string
   widthCm: number
   productWidthCm: number
-  lengthCm: number
+  lengthCm: number | undefined
   minLengthCm: number
   meterCm: number | null
 }): boolean {
