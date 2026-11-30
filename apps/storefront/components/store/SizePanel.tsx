@@ -317,9 +317,11 @@ export function SizePanel({
               <p className="text-xl font-extrabold text-fg">
                 <Num>{formatLength(lengthCm)}</Num>
               </p>
+              {lengthCm !== undefined ? (
               <p className="text-xs text-muted">
                 (<Num>{String(lengthCm)}</Num> سم) · الخطوة <Num>{formatLength(current.step_cm)}</Num>
               </p>
+              ) : null}
             </div>
 
             <StepButton onClick={() => stepBy(1)} disabled={lengthCm === undefined || lengthCm >= current.max_length_cm} label="زوّد الطول">
@@ -424,7 +426,6 @@ export function SizePanel({
               <SummaryRow label="عدد الشرايح" value={<Num>{String(cmState.strips)}</Num>} />
             ) : null}
             {lengthCm !== undefined ? (
-              <>
               <>
             <SummaryRow
               label="الطول المطلوب"
