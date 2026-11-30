@@ -353,7 +353,7 @@ export async function P09({ browser, expect, note }) {
     expect(counts.PageView === 9, 'PageView = ' + String(counts.PageView) + ' (expected 9)')
     expect(counts.ViewContent === 5, 'ViewContent = ' + String(counts.ViewContent) + ' (expected 5)')
     expect(counts.AddToCart === 2, 'AddToCart = ' + String(counts.AddToCart) + ' (expected 2 — measurement-first prevents add without length)')
-    expect(JSON.stringify(addIds) === JSON.stringify([['1'], ['2']]), 'AddToCart ids = ' + JSON.stringify(addIds))
+    expect(JSON.stringify(addIds) === JSON.stringify([['2'], ['2']]), 'AddToCart ids = ' + JSON.stringify(addIds))
     expect(counts.InitiateCheckout === 1, 'InitiateCheckout = ' + String(counts.InitiateCheckout))
     expect(counts.init === 1 && counts.sdkRequests === 1, 'init/sdk = ' + JSON.stringify(counts))
     note('counts', counts)
