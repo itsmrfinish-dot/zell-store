@@ -161,7 +161,10 @@ export function SizePanel({
   const switchMode = (next: SizeMode) => {
     if (next === 'length' && meterCm === null) return
     setMode(next)
-    if (next === 'length') onLengthChange(meterLengthOf(meterCm, current))
+    if (next === 'length') {
+      const length = meterLengthOf(meterCm, current)
+      if (length !== undefined) onLengthChange(length)
+    }
   }
 
   const setMeter = (next: number) => {
@@ -192,7 +195,8 @@ export function SizePanel({
       setHeight(restored.windowHeight)
       setMeterCm(restored.meterLengthCm)
       if (restored.mode === 'length') {
-        onLengthChange(meterLengthOf(restored.meterLengthCm, withWidth(product, restored.widthCm) ?? product))
+        const length = meterLengthOf(restored.meterLengthCm, withWidth(product, restored.widthCm) ?? product)
+        if (length !== undefined) onLengthChange(length)
       }
     }
     setDraftLoaded(true)
