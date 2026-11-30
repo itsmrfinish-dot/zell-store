@@ -36,7 +36,7 @@ export function InstallChoice({
   onChange: (next: ChosenInstallMode) => void
   feePerMeterPiastres: number
   /** طول أفلام المقاس بالسنتيمتر — في صفحة المنتج الطول الحالي، وفي السلة مجموع الأفلام. */
-  lengthCm: number
+  lengthCm: number | undefined
   /** المحافظات اللي فيها منطقة متاحة للفني (من إعداد اللوحة). */
   governorates: string[]
   context: 'product' | 'cart'
@@ -105,7 +105,7 @@ export function InstallChoice({
           {estimate > 0 ? (
             <p>
               {context === 'product' ? 'تقدير التركيب للطول ده: ' : 'تقدير التركيب لأفلام السلة: '}
-              <Num>{formatLength(lengthCm)}</Num> = <Num>{formatPiastres(estimate)}</Num>
+              <Num>{lengthCm ? formatLength(lengthCm) : ""}</Num> = <Num>{formatPiastres(estimate)}</Num>
             </p>
           ) : null}
           <p>
