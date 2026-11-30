@@ -78,7 +78,7 @@ export function SizePanel({
   /** العرض المختار. */
   widthCm: number
   onWidthChange: (next: number) => void
-  lengthCm: number
+  lengthCm: number | undefined
   onLengthChange: (next: number) => void
   /** قفل الزرار (المقاس أكبر من الحد المتاح) — زي النهارده. */
   onBlockedChange: (blocked: boolean) => void
