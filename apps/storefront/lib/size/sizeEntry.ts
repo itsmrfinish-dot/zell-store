@@ -109,7 +109,7 @@ export function sizeDecision(snapshot: SizeSnapshot): SizeDecision {
     return validateLength(snapshot.meterLengthCm, snapshot.rules).ok ? { kind: 'add', lengthCm: snapshot.meterLengthCm } : { kind: 'disabled' }
   }
   const state = cmEntryState(snapshot.widthText, snapshot.heightText, snapshot.rules)
-  if (state.kind === 'ok') return { kind: 'add', lengthCm: state.lengthCm }
+  if (state.kind === 'ok' && state.lengthCm !== undefined) return { kind: 'add', lengthCm: state.lengthCm }
   if (state.kind === 'exceeds_max') return { kind: 'disabled' }
   return { kind: 'reveal' }
 }
@@ -152,7 +152,7 @@ export function parseSizeDraftRecord(record: Record<string, unknown>): SizeDraft
   const rules = typeof rulesRaw === 'string' && rulesRaw.length <= MAX_RULES ? rulesRaw : null
   const widthCm = positiveInt(record['widthCm'])
   const lengthCmRaw = record['lengthCm']
-  const lengthCm = lengthCmRaw == null ? undefined : positiveInt(lengthCmRaw)
+  const lengthCm = lengthCmRaw == null ? undefined : (positiveInt(lengthCmRaw) as number)
   const mode = record['mode']
   const windowWidth = record['windowWidth']
   const windowHeight = record['windowHeight']
