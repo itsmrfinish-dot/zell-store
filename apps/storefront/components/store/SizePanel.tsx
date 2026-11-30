@@ -157,6 +157,7 @@ export function SizePanel({
   }
 
   const switchMode = (next: SizeMode) => {
+    if (next === 'length' && lengthCm === undefined) return
     setMode(next)
     if (next === 'length') onLengthChange(meterLengthOf(meterCm, current))
   }
@@ -419,6 +420,7 @@ export function SizePanel({
             {mode === 'window' && cmState.kind === 'ok' && !widthLocked ? (
               <SummaryRow label="عدد الشرايح" value={<Num>{String(cmState.strips)}</Num>} />
             ) : null}
+            {lengthCm !== undefined ? (
             <SummaryRow
               label="الطول المطلوب"
               value={
@@ -431,6 +433,7 @@ export function SizePanel({
               }
             />
             <SummaryRow label="السعر" value={<Num>{formatPiastres(price)}</Num>} strong />
+            ) : null}
           </dl>
         ) : null}
       </div>
