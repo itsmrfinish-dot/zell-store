@@ -102,10 +102,10 @@ export function InstallChoice({
           <p className="text-sm font-semibold text-fg">
             <Num>{formatPiastres(feePerMeterPiastres)}</Num> للمتر الطولي من أفلام المقاس
           </p>
-          {estimate > 0 ? (
+          {lengthCm !== undefined && estimate > 0 ? (
             <p>
               {context === 'product' ? 'تقدير التركيب للطول ده: ' : 'تقدير التركيب لأفلام السلة: '}
-              {lengthCm !== undefined && <Num>{formatLength(lengthCm)}</Num>} = <Num>{formatPiastres(estimate)}</Num>
+              <Num>{formatLength(lengthCm)}</Num> = <Num>{formatPiastres(estimate)}</Num>
             </p>
           ) : null}
           <p>
