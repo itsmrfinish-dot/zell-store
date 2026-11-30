@@ -35,7 +35,7 @@ export function modeOfEntry(entry: ProductSizeEntry): SizeMode {
 }
 
 export type CmEntryState =
-  | { kind: 'ok'; lengthCm: number; strips: number; neededCm: number }
+  | { kind: 'ok'; lengthCm: number | undefined; strips: number; neededCm: number }
   | { kind: 'empty'; message: string }
   | { kind: 'invalid'; message: string }
   | { kind: 'below_min'; message: string; strips: number; neededCm: number }
