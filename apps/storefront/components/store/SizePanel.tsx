@@ -158,7 +158,7 @@ export function SizePanel({
 
   const switchMode = (next: SizeMode) => {
     setMode(next)
-    if (next === 'length') onLengthChange(meterLengthOf(meterCm, current))
+    if (next === 'length' && meterCm !== null) onLengthChange(meterLengthOf(meterCm, current))
   }
 
   const setMeter = (next: number) => {
