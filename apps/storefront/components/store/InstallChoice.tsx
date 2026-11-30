@@ -36,7 +36,7 @@ export function InstallChoice({
   onChange: (next: ChosenInstallMode) => void
   feePerMeterPiastres: number
   /** طول أفلام المقاس بالسنتيمتر — في صفحة المنتج الطول الحالي، وفي السلة مجموع الأفلام. */
-  lengthCm: number
+  lengthCm: number | undefined
   /** المحافظات اللي فيها منطقة متاحة للفني (من إعداد اللوحة). */
   governorates: string[]
   context: 'product' | 'cart'
