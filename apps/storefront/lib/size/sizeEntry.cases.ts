@@ -88,7 +88,7 @@ export function runSizeCases(): { passed: number; failures: SizeCaseFailure[] } 
     modeOfEntry('m'),
     decide(modeOfEntry('cm'), '', '', P, P.min_length_cm),
     decide(modeOfEntry('cm'), String(LOCKED.width_cm), '', LOCKED, LOCKED.min_length_cm),
-    decide(modeOfEntry('m'), '', '', P, P.min_length_cm),
+    decide(modeOfEntry('m'), '', '', P, undefined) // No meter selection,
   ], ['window', 'length', { kind: 'reveal' }, { kind: 'reveal' }, { kind: 'reveal' }])
 
   // ── الحد الأدنى (المقارنة بالطول المحسوب قبل التقريب) ──
