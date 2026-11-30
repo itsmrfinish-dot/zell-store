@@ -151,11 +151,12 @@ export function parseSizeDraftRecord(record: Record<string, unknown>): SizeDraft
   const rulesRaw = record['rules']
   const rules = typeof rulesRaw === 'string' && rulesRaw.length <= MAX_RULES ? rulesRaw : null
   const widthCm = positiveInt(record['widthCm'])
-  const lengthCm = positiveInt(record['lengthCm'])
+  const lengthCmRaw = positiveInt(record['lengthCm'])
+  const lengthCm = lengthCmRaw ?? undefined
   const mode = record['mode']
   const windowWidth = record['windowWidth']
   const windowHeight = record['windowHeight']
-  if (rules === null || widthCm === null || lengthCm === null) return null
+  if (rules === null || widthCm === null) return null
   if (mode !== 'window' && mode !== 'length') return null
   if (typeof windowWidth !== 'string' || !CM_TEXT.test(windowWidth)) return null
   if (typeof windowHeight !== 'string' || !CM_TEXT.test(windowHeight)) return null
@@ -232,7 +233,7 @@ export function restoreSizeDraft(draft: SizeDraft | null, rulesKey: string, prod
     mode: draft.mode,
     windowWidth: draft.windowWidth,
     windowHeight: draft.windowHeight,
-    meterLengthCm: meterSource !== null && validateLength(meterSource, rules).ok ? meterSource : null,
+    meterLengthCm: (meterSource !== null && meterSource !== undefined) && validateLength(meterSource, rules).ok ? meterSource : null,
   }
 }
 
