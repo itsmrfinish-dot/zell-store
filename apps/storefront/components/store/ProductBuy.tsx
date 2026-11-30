@@ -328,7 +328,7 @@ export function ProductBuy({
         <div ref={addedBox.ref} tabIndex={-1} className="space-y-3 rounded-lg border border-accent/40 bg-card p-4 outline-none">
           <p className="flex items-center gap-2 text-sm font-semibold text-fg">
             <Check className="h-4 w-4 text-accent" />
-            اتضاف للسلة — <Num>{formatLength(addedLengthCm)}</Num>
+            اتضاف للسلة — <Num>{formatLength(addedLengthCm!)}</Num>
             {options.length > 1 ? (
               <>
                 {' · عرض '}
