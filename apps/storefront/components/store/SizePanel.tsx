@@ -322,8 +322,8 @@ export function SizePanel({
               <p className="text-xs text-muted">
                 (<Num>{String(lengthCm)}</Num> سم) · الخطوة <Num>{formatLength(current.step_cm)}</Num>
               </p>
-              ) : null}
               </>
+              ) : null}
             </div>
 
             <StepButton onClick={() => stepBy(1)} disabled={lengthCm === undefined || lengthCm >= current.max_length_cm} label="زوّد الطول">
