@@ -433,7 +433,7 @@ export function SizePanel({
             ) : null}
             {lengthCm !== undefined ? (
               <>
-                <SummaryRow
+            <SummaryRow
               label="الطول المطلوب"
               value={
                 <>
@@ -444,9 +444,9 @@ export function SizePanel({
                 </>
               }
             />
-                />
+            <SummaryRow label="السعر" value={<Num>{formatPiastres(price)}</Num>} strong />
               </>
-              </>
+            ) : null}
           </dl>
         ) : null}
       </div>
