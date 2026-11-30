@@ -170,6 +170,7 @@ export function SizePanel({
   }
 
   const stepBy = (delta: number) => {
+    if (lengthCm === undefined) return
     const next = lengthCm + delta * current.step_cm
     if (next < current.min_length_cm || next > current.max_length_cm) return
     setMeter(next)
