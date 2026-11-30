@@ -78,7 +78,7 @@ export function SizePanel({
   /** العرض المختار. */
   widthCm: number
   onWidthChange: (next: number) => void
-  lengthCm: number
+  lengthCm: number | undefined
   onLengthChange: (next: number) => void
   /** قفل الزرار (المقاس أكبر من الحد المتاح) — زي النهارده. */
   onBlockedChange: (blocked: boolean) => void
@@ -108,7 +108,7 @@ export function SizePanel({
   const widths = widthOptionsOf(product)
   const current = withWidth(product, widthCm) ?? product
   const options = lengthOptions(current)
-  const price = computeSubtotalPiastres(current.price_per_meter_piastres, lengthCm)
+  const price = lengthCm !== undefined ? computeSubtotalPiastres(current.price_per_meter_piastres, lengthCm) : 0
   const widthLocked = product.lock_width === true
 
   const windowWidthFor = (rules: StoreProduct) => (widthLocked ? String(rules.width_cm) : width)
@@ -126,7 +126,7 @@ export function SizePanel({
   useLayoutEffect(() => {
     if (!decisionRef) return
     decisionRef.current = () =>
-      sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: lengthCm })
+      lengthCm !== undefined && sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: lengthCm })
   })
   useEffect(() => {
     if (okLength !== null && okLength !== lengthCm) onLengthChange(okLength)
@@ -158,7 +158,9 @@ export function SizePanel({
 
   const switchMode = (next: SizeMode) => {
     setMode(next)
-    if (next === 'length') onLengthChange(meterLengthOf(meterCm, current))
+    if (next === 'length' && meterCm !== null) {
+      onLengthChange(meterLengthOf(meterCm, current))
+    }
   }
 
   const setMeter = (next: number) => {
@@ -167,7 +169,7 @@ export function SizePanel({
   }
 
   const stepBy = (delta: number) => {
-    const next = lengthCm + delta * current.step_cm
+    const next = lengthCm !== undefined ? (lengthCm + delta * current.step_cm) : lengthCm
     if (next < current.min_length_cm || next > current.max_length_cm) return
     setMeter(next)
   }
@@ -305,20 +307,20 @@ export function SizePanel({
       ) : (
         <div className="mt-4 space-y-3">
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-2">
-            <StepButton onClick={() => stepBy(-1)} disabled={lengthCm <= current.min_length_cm} label="قلّل الطول">
+            <StepButton onClick={() => stepBy(-1)} disabled={lengthCm === undefined || lengthCm <= current.min_length_cm} label="قلّل الطول">
               <Minus className="h-5 w-5" />
             </StepButton>
 
             <div className="text-center">
               <p className="text-xl font-extrabold text-fg">
-                <Num>{formatLength(lengthCm)}</Num>
+                <Num>{lengthCm ? formatLength(lengthCm) : ""}</Num>
               </p>
               <p className="text-xs text-muted">
                 (<Num>{String(lengthCm)}</Num> سم) · الخطوة <Num>{formatLength(current.step_cm)}</Num>
               </p>
             </div>
 
-            <StepButton onClick={() => stepBy(1)} disabled={lengthCm >= current.max_length_cm} label="زوّد الطول">
+            <StepButton onClick={() => stepBy(1)} disabled={lengthCm === undefined || lengthCm >= current.max_length_cm} label="زوّد الطول">
               <Plus className="h-5 w-5" />
             </StepButton>
           </div>
@@ -334,7 +336,7 @@ export function SizePanel({
               </label>
               <select
                 id="exact-length"
-                value={String(lengthCm)}
+                value={lengthCm !== undefined ? String(lengthCm) : ""}
                 onChange={(event) => setMeter(Number(event.target.value))}
                 className={inputClasses}
               >
@@ -423,7 +425,7 @@ export function SizePanel({
               label="الطول المطلوب"
               value={
                 <>
-                  <Num>{formatLength(lengthCm)}</Num>{' '}
+                  <Num>{lengthCm ? formatLength(lengthCm) : ""}</Num>{' '}
                   <span className="text-xs font-medium text-muted">
                     (<Num>{String(lengthCm)}</Num> سم)
                   </span>
