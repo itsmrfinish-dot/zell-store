@@ -125,8 +125,10 @@ export function SizePanel({
   // لقطة القرار من نفس الـ render اللي اتعمل له commit (الخانات والعرض والطريقة وطول المتر)
   useLayoutEffect(() => {
     if (!decisionRef) return
-    decisionRef.current = () =>
-      sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: lengthCm })
+    decisionRef.current = () => {
+    if (lengthCm === undefined) return { kind: 'disabled' } as const
+    return sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: lengthCm })
+  }
   })
   useEffect(() => {
     if (okLength !== null && okLength !== lengthCm) onLengthChange(okLength)
