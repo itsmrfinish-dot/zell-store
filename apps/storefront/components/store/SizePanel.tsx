@@ -108,7 +108,7 @@ export function SizePanel({
   const widths = widthOptionsOf(product)
   const current = withWidth(product, widthCm) ?? product
   const options = lengthOptions(current)
-  const price = computeSubtotalPiastres(current.price_per_meter_piastres, lengthCm)
+  const price = lengthCm !== undefined ? computeSubtotalPiastres(current.price_per_meter_piastres, lengthCm) : 0
   const widthLocked = product.lock_width === true
 
   const windowWidthFor = (rules: StoreProduct) => (widthLocked ? String(rules.width_cm) : width)
@@ -158,7 +158,9 @@ export function SizePanel({
 
   const switchMode = (next: SizeMode) => {
     setMode(next)
-    if (next === 'length') onLengthChange(meterLengthOf(meterCm, current))
+    if (next === 'length' && meterCm !== null) {
+      onLengthChange(meterLengthOf(meterCm, current))
+    }
   }
 
   const setMeter = (next: number) => {
