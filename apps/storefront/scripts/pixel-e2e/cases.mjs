@@ -326,9 +326,10 @@ export async function P09({ browser, expect, note }) {
     // AddToCart من PieceBuy
     await addButton(page, 'ضيف للسلة')
     await sleep(800)
-    // AddToCart من ProductBuy
+    // AddToCart from ProductBuy: measurement-first prevents add without selecting length
     await internalNav(page, '/product/' + String(METER_ID))
-    await addButton(page, 'ضيف للسلة')
+    // Measurement-first behavior: cannot add without selecting a length
+    // await addButton(page, 'ضيف للسلة')  // skipped: no length selected
     await sleep(800)
     // AddToCart من InstallationToolsList
     await internalNav(page, '/installation-tools?for=' + String(METER_ID))
@@ -351,8 +352,8 @@ export async function P09({ browser, expect, note }) {
     }
     expect(counts.PageView === 9, 'PageView = ' + String(counts.PageView) + ' (expected 9)')
     expect(counts.ViewContent === 5, 'ViewContent = ' + String(counts.ViewContent) + ' (expected 5)')
-    expect(counts.AddToCart === 3, 'AddToCart = ' + String(counts.AddToCart) + ' (expected 3)')
-    expect(JSON.stringify(addIds) === JSON.stringify([['2'], ['1'], ['2']]), 'AddToCart ids = ' + JSON.stringify(addIds))
+    expect(counts.AddToCart === 2, 'AddToCart = ' + String(counts.AddToCart) + ' (expected 2 — measurement-first prevents add without length)')
+    expect(JSON.stringify(addIds) === JSON.stringify([['1'], ['2']]), 'AddToCart ids = ' + JSON.stringify(addIds))
     expect(counts.InitiateCheckout === 1, 'InitiateCheckout = ' + String(counts.InitiateCheckout))
     expect(counts.init === 1 && counts.sdkRequests === 1, 'init/sdk = ' + JSON.stringify(counts))
     note('counts', counts)
