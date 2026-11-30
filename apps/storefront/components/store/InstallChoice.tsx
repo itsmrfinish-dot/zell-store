@@ -36,7 +36,7 @@ export function InstallChoice({
   onChange: (next: ChosenInstallMode) => void
   feePerMeterPiastres: number
   /** طول أفلام المقاس بالسنتيمتر — في صفحة المنتج الطول الحالي، وفي السلة مجموع الأفلام. */
-  lengthCm: number
+  lengthCm: number | undefined
   /** المحافظات اللي فيها منطقة متاحة للفني (من إعداد اللوحة). */
   governorates: string[]
   context: 'product' | 'cart'
@@ -48,7 +48,7 @@ export function InstallChoice({
   const unset = mode === 'unset'
   // INSTALLER-ONLY والاختيار الحالي مش فني (لسه، أو «بنفسي» من قبل) = لازم يختار الفني صراحة
   const needsPick = unset || (installerOnly && mode !== 'installer')
-  const estimate = installationFeePiastres(feePerMeterPiastres, lengthCm)
+  const estimate = installationFeePiastres(feePerMeterPiastres, lengthCm ?? 0)
 
   return (
     <fieldset className="rounded-lg border border-border bg-card p-4" {...(needsPick ? { 'aria-describedby': hintId } : {})}>
@@ -102,7 +102,7 @@ export function InstallChoice({
           <p className="text-sm font-semibold text-fg">
             <Num>{formatPiastres(feePerMeterPiastres)}</Num> للمتر الطولي من أفلام المقاس
           </p>
-          {estimate > 0 ? (
+          {lengthCm !== undefined && estimate > 0 ? (
             <p>
               {context === 'product' ? 'تقدير التركيب للطول ده: ' : 'تقدير التركيب لأفلام السلة: '}
               <Num>{formatLength(lengthCm)}</Num> = <Num>{formatPiastres(estimate)}</Num>

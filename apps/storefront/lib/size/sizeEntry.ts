@@ -35,7 +35,7 @@ export function modeOfEntry(entry: ProductSizeEntry): SizeMode {
 }
 
 export type CmEntryState =
-  | { kind: 'ok'; lengthCm: number; strips: number; neededCm: number }
+  | { kind: 'ok'; lengthCm: number | undefined; strips: number; neededCm: number }
   | { kind: 'empty'; message: string }
   | { kind: 'invalid'; message: string }
   | { kind: 'below_min'; message: string; strips: number; neededCm: number }
@@ -109,14 +109,15 @@ export function sizeDecision(snapshot: SizeSnapshot): SizeDecision {
     return validateLength(snapshot.meterLengthCm, snapshot.rules).ok ? { kind: 'add', lengthCm: snapshot.meterLengthCm } : { kind: 'disabled' }
   }
   const state = cmEntryState(snapshot.widthText, snapshot.heightText, snapshot.rules)
-  if (state.kind === 'ok') return { kind: 'add', lengthCm: state.lengthCm }
+  if (state.kind === 'ok' && state.lengthCm !== undefined) return { kind: 'add', lengthCm: state.lengthCm }
   if (state.kind === 'exceeds_max') return { kind: 'disabled' }
   return { kind: 'reveal' }
 }
 
-/** طول طريقة المتر بعد التحويل: آخر اختيار صالح بالمتر، وإلا الحد الأدنى. */
-export function meterLengthOf(last: number | null, rules: StoreProduct): number {
-  return last !== null && validateLength(last, rules).ok ? last : rules.min_length_cm
+/** Returns the last valid metre selection, or undefined if none selected or invalid. */
+export function meterLengthOf(last: number | null, rules: StoreProduct): number | undefined {
+  // Note: returns undefined (not minimum) when metre selection is null/invalid
+  return last !== null && validateLength(last, rules).ok ? last : undefined
 }
 
 // ── المسودة ───────────────────────────────────────────────────────────
@@ -128,7 +129,7 @@ export type SizeDraft = {
   windowWidth: string
   windowHeight: string
   /** الطول المعروض وقت الحفظ (مشترك) — مابيتستعملش كاختيار متر غير في المسودات القديمة لطريقة المتر. */
-  lengthCm: number
+  lengthCm: number | undefined
   /**
    * LENGTH-INPUT — آخر طول اختاره العميل بالمتر، منفصل عن ناتج السنتيمتر. null = ماختارش بالمتر.
    * غايب = مسودة قديمة (قبل LENGTH-INPUT): طريقة المتر = lengthCm، وطريقة السنتيمتر = null.
@@ -150,11 +151,12 @@ export function parseSizeDraftRecord(record: Record<string, unknown>): SizeDraft
   const rulesRaw = record['rules']
   const rules = typeof rulesRaw === 'string' && rulesRaw.length <= MAX_RULES ? rulesRaw : null
   const widthCm = positiveInt(record['widthCm'])
-  const lengthCm = positiveInt(record['lengthCm'])
+  const lengthCmRaw = record['lengthCm']
+  const lengthCm = lengthCmRaw == null ? undefined : (positiveInt(lengthCmRaw) as number)
   const mode = record['mode']
   const windowWidth = record['windowWidth']
   const windowHeight = record['windowHeight']
-  if (rules === null || widthCm === null || lengthCm === null) return null
+  if (rules === null || widthCm === null || (lengthCmRaw != null && lengthCm === null)) return null
   if (mode !== 'window' && mode !== 'length') return null
   if (typeof windowWidth !== 'string' || !CM_TEXT.test(windowWidth)) return null
   if (typeof windowHeight !== 'string' || !CM_TEXT.test(windowHeight)) return null
@@ -193,7 +195,7 @@ export function sizeDraftOf(input: {
   mode: SizeMode
   width: string
   height: string
-  lengthCm: number
+  lengthCm: number | undefined
   meterCm: number | null
 }): SizeDraft {
   return {
@@ -212,7 +214,7 @@ export type SizeDraftRestore = {
   mode: SizeMode
   windowWidth: string
   windowHeight: string
-  /** آخر اختيار صالح بالمتر (وإلا null = الحد الأدنى). مابيتستعملش في طريقة السنتيمتر أبدًا. */
+  /** آخر اختيار صالح بالمتر (وإلا null = لم يختر). مابيتستعملش في طريقة السنتيمتر أبدًا. */
   meterLengthCm: number | null
 }
 
@@ -231,7 +233,7 @@ export function restoreSizeDraft(draft: SizeDraft | null, rulesKey: string, prod
     mode: draft.mode,
     windowWidth: draft.windowWidth,
     windowHeight: draft.windowHeight,
-    meterLengthCm: meterSource !== null && validateLength(meterSource, rules).ok ? meterSource : null,
+    meterLengthCm: (meterSource !== null && meterSource !== undefined) && validateLength(meterSource, rules).ok ? meterSource : null,
   }
 }
 
@@ -243,7 +245,7 @@ export function isUntouchedSize(input: {
   height: string
   widthCm: number
   productWidthCm: number
-  lengthCm: number
+  lengthCm: number | undefined
   minLengthCm: number
   meterCm: number | null
 }): boolean {
