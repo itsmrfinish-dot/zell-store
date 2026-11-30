@@ -162,8 +162,10 @@ export function SizePanel({
     if (next === 'length' && meterCm === null) return
     setMode(next)
     if (next === 'length') {
-      const length = meterLengthOf(meterCm, current)
-      if (length !== undefined) onLengthChange(length)
+      if (meterCm !== null) {
+        const length = meterLengthOf(meterCm, current)
+        if (length !== undefined) onLengthChange(length)
+      }
     }
   }
 
@@ -195,8 +197,10 @@ export function SizePanel({
       setHeight(restored.windowHeight)
       setMeterCm(restored.meterLengthCm)
       if (restored.mode === 'length') {
-        const length = meterLengthOf(restored.meterLengthCm, withWidth(product, restored.widthCm) ?? product)
-        if (length !== undefined) onLengthChange(length)
+        if (restored.meterLengthCm !== null) {
+          const length = meterLengthOf(restored.meterLengthCm, withWidth(product, restored.widthCm) ?? product)
+          if (length !== undefined) onLengthChange(length)
+        }
       }
     }
     setDraftLoaded(true)
