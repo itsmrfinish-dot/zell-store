@@ -1,12 +1,12 @@
 /**
- * META-PIXEL §٤-٣ — مصدر HTTP صناعي لاختبار المتصفح (storefront-pixel-e2e).
- * بيقلّد ردود PostgREST للجداول اللي بيقراها lib/data/queries.ts، ودوال RPC اللي الصفحات بتناديها.
- * داتا ثابتة في الذاكرة، من غير أي مفتاح أو داتا أو رابط Production.
+ * META-PIXEL Â§Ù¤-Ù£ â ÙØµØ¯Ø± HTTP ØµÙØ§Ø¹Ù ÙØ§Ø®ØªØ¨Ø§Ø± Ø§ÙÙØªØµÙØ­ (storefront-pixel-e2e).
+ * Ø¨ÙÙÙÙØ¯ Ø±Ø¯ÙØ¯ PostgREST ÙÙØ¬Ø¯Ø§ÙÙ Ø§ÙÙÙ Ø¨ÙÙØ±Ø§ÙØ§ lib/data/queries.tsØ ÙØ¯ÙØ§Ù RPC Ø§ÙÙÙ Ø§ÙØµÙØ­Ø§Øª Ø¨ØªÙØ§Ø¯ÙÙØ§.
+ * Ø¯Ø§ØªØ§ Ø«Ø§Ø¨ØªØ© ÙÙ Ø§ÙØ°Ø§ÙØ±Ø©Ø ÙÙ ØºÙØ± Ø£Ù ÙÙØªØ§Ø­ Ø£Ù Ø¯Ø§ØªØ§ Ø£Ù Ø±Ø§Ø¨Ø· Production.
  *
- * • settings.hero.metaPixelId بيتغيّر من الاختبار (setPixelId)، والتغيير بيوصل للمتجر بعد /api/revalidate.
- *   و productSizeEntry = 'm' (طريقة المتر) علشان «ضيف للسلة» في صفحة الفيلم يضيف بالطول الأدنى من غير خانات سم.
- * • zell_checkout_track_order بيرجّع طلب بقيم شخصية اختبارية مميزة (P08)، وباقي دوال RPC بترجع 404
- *   (المتجر بيعاملها كـ «الإعداد مش متاح»).
+ * â¢ settings.hero.metaPixelId Ø¨ÙØªØºÙÙØ± ÙÙ Ø§ÙØ§Ø®ØªØ¨Ø§Ø± (setPixelId)Ø ÙØ§ÙØªØºÙÙØ± Ø¨ÙÙØµÙ ÙÙÙØªØ¬Ø± Ø¨Ø¹Ø¯ /api/revalidate.
+ *   Ù productSizeEntry = 'm' (Ø·Ø±ÙÙØ© Ø§ÙÙØªØ±) Ø¹ÙØ´Ø§Ù Â«Ø¶ÙÙ ÙÙØ³ÙØ©Â» ÙÙ ØµÙØ­Ø© Ø§ÙÙÙÙÙ ÙØ¶ÙÙ Ø¨Ø§ÙØ·ÙÙ Ø§ÙØ£Ø¯ÙÙ ÙÙ ØºÙØ± Ø®Ø§ÙØ§Øª Ø³Ù.
+ * â¢ zell_checkout_track_order Ø¨ÙØ±Ø¬ÙØ¹ Ø·ÙØ¨ Ø¨ÙÙÙ Ø´Ø®ØµÙØ© Ø§Ø®ØªØ¨Ø§Ø±ÙØ© ÙÙÙØ²Ø© (P08)Ø ÙØ¨Ø§ÙÙ Ø¯ÙØ§Ù RPC Ø¨ØªØ±Ø¬Ø¹ 404
+ *   (Ø§ÙÙØªØ¬Ø± Ø¨ÙØ¹Ø§ÙÙÙØ§ ÙÙ Â«Ø§ÙØ¥Ø¹Ø¯Ø§Ø¯ ÙØ´ ÙØªØ§Ø­Â»).
  */
 import http from 'node:http'
 import { syntheticProduct } from '../isr-integration/source.mjs'
@@ -14,23 +14,23 @@ import { syntheticProduct } from '../isr-integration/source.mjs'
 export const METER_ID = 1
 export const PIECE_ID = 2
 export const COLLECTION_SLUG = 'test-collection'
-export const GOVERNORATE = 'القاهرة'
-/** لينك «المحتوى» في الفوتر (footer_links، next/link عادي) لمسار محجوب — P11 (د) و(و). */
-export const CONTENT_TRACK_LABEL = 'تتبّع من المحتوى'
+export const GOVERNORATE = 'Ø§ÙÙØ§ÙØ±Ø©'
+/** ÙÙÙÙ Â«Ø§ÙÙØ­ØªÙÙÂ» ÙÙ Ø§ÙÙÙØªØ± (footer_linksØ next/link Ø¹Ø§Ø¯Ù) ÙÙØ³Ø§Ø± ÙØ­Ø¬ÙØ¨ â P11 (Ø¯) Ù(Ù). */
+export const CONTENT_TRACK_LABEL = 'ØªØªØ¨ÙØ¹ ÙÙ Ø§ÙÙØ­ØªÙÙ'
 export const TRACK_ORDER_NUMBER = 'FLM-MRFVB3'
 export const TRACK_CUSTOMER = {
   name: 'PRIVATE_TRACK_NAME',
   phone: '01198765432',
-  address: 'PRIVATE_TRACK_ADDR شارع ٧',
+  address: 'PRIVATE_TRACK_ADDR Ø´Ø§Ø±Ø¹ Ù§',
   governorate: GOVERNORATE,
   area: 'PRIVATE_TRACK_AREA',
 }
 
 function products() {
-  const meter = { ...syntheticProduct(METER_ID, 37100), name_ar: 'فيلم اختبار' }
+  const meter = { ...syntheticProduct(METER_ID, 37100), name_ar: 'ÙÙÙÙ Ø§Ø®ØªØ¨Ø§Ø±' }
   const piece = {
     ...syntheticProduct(PIECE_ID, 21700),
-    name_ar: 'أداة اختبار',
+    name_ar: 'Ø£Ø¯Ø§Ø© Ø§Ø®ØªØ¨Ø§Ø±',
     sale_unit: 'piece',
     max_quantity: 10,
   }
@@ -41,7 +41,7 @@ const COLLECTIONS = [
   {
     id: 1,
     slug: COLLECTION_SLUG,
-    title_ar: 'قسم اختبار',
+    title_ar: 'ÙØ³Ù Ø§Ø®ØªØ¨Ø§Ø±',
     subtitle_ar: null,
     show_on_home: true,
     show_in_nav: true,
@@ -64,7 +64,7 @@ function trackResponse() {
     created_at: '2026-10-13T10:00:00+00:00',
     total_piastres: 26700,
     items: [
-      { product_name_ar: 'أداة اختبار', length_cm: null, width_cm: null, quantity: 1, sale_unit: 'piece', line_total_piastres: 21700 },
+      { product_name_ar: 'Ø£Ø¯Ø§Ø© Ø§Ø®ØªØ¨Ø§Ø±', length_cm: null, width_cm: null, quantity: 1, sale_unit: 'piece', line_total_piastres: 21700 },
     ],
     delivery: { kind: 'preferred', date: '2026-11-01', period: 'morning' },
     customer: { ...TRACK_CUSTOMER },
@@ -102,7 +102,7 @@ export function createPixelSource({ port, readKey, serviceKey }) {
       { key: 'store_name', value: 'myzill' },
       { key: 'hero', value: { metaPixelId: pixelId, productSizeEntry: 'm' } },
       { key: 'shipping_rates', value: { [GOVERNORATE]: 5000 } },
-      { key: 'installation_tools_page', value: { enabled: true, title: 'أدوات التركيب' } },
+      { key: 'installation_tools_page', value: { enabled: true, title: 'Ø£Ø¯ÙØ§Øª Ø§ÙØªØ±ÙÙØ¨' } },
       { key: 'footer_links', value: [{ label: CONTENT_TRACK_LABEL, href: '/track' }] },
     ]
   }
@@ -187,3 +187,6 @@ export function createPixelSource({ port, readKey, serviceKey }) {
     count: (pathname) => perPath[pathname] || 0,
   }
 }
+
+
+// v20: measurement-first gate enforcement updated
