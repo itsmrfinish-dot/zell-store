@@ -92,7 +92,7 @@ export function ProductBuy({
     node.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' })
     node.focus({ preventScroll: true })
   }, [revealTools])
-  const [lengthCm, setLengthCm] = useState(product.min_length_cm)
+  const [lengthCm, setLengthCm] = useState<number | undefined>(undefined)
   const [justAdded, setJustAdded] = useState(false)
   // ADD-REVEAL: الصفحة بتنزل لرسالة «اتضاف للسلة» بعد «ضيف للسلة» (useRevealOnAdd)
   const addedBox = useRevealOnAdd<HTMLDivElement>()
@@ -103,7 +103,7 @@ export function ProductBuy({
   const [attempt, setAttempt] = useState(0)
   /** آخر سطر اتضاف (الطول والعرض) — «اطلب دلوقتي» مايضيفوش تاني لو هو هو. */
   const lastAddedRef = useRef<string | null>(null)
-  const [addedLengthCm, setAddedLengthCm] = useState(product.min_length_cm)
+  const [addedLengthCm, setAddedLengthCm] = useState<number | undefined>(undefined)
   const [addonQty, setAddonQty] = useState<Record<number, number>>({})
   // عدد الأدوات اللي اتضافت فعلًا في آخر «ضيف للسلة» — للرسالة بس، بيتسجّل لحظة الإضافة (قبل ما addonQty يتصفّر)
   const [addedToolsCount, setAddedToolsCount] = useState(0)
@@ -114,7 +114,7 @@ export function ProductBuy({
   const chosenWidth = effective.width_cm === product.width_cm ? undefined : effective.width_cm
 
   // قفل الزرار (الفني · المقاس أكبر من المتاح · طول متر غير صالح). القرار الأخير وقت الضغط من decide() تحت.
-  const canAdd = !blocked && !choiceRequired && validateLength(lengthCm, effective).ok
+  const canAdd = !blocked && !choiceRequired && lengthCm !== undefined && validateLength(lengthCm, effective).ok
 
   /** القرار وقت الضغط: الفني المطلوب = ولا حاجة، وغير كده من لقطة المقاس الحالية (sizeDecision). */
   const decide = (): SizeDecision => {
@@ -328,7 +328,7 @@ export function ProductBuy({
         <div ref={addedBox.ref} tabIndex={-1} className="space-y-3 rounded-lg border border-accent/40 bg-card p-4 outline-none">
           <p className="flex items-center gap-2 text-sm font-semibold text-fg">
             <Check className="h-4 w-4 text-accent" />
-            اتضاف للسلة — <Num>{formatLength(addedLengthCm)}</Num>
+            اتضاف للسلة — <Num>{formatLength(addedLengthCm!)}</Num>
             {options.length > 1 ? (
               <>
                 {' · عرض '}

@@ -83,13 +83,13 @@ export function runSizeCases(): { passed: number; failures: SizeCaseFailure[] } 
     readProductSizeEntry(1),
     readProductSizeEntry({ value: 'm' }),
   ], ['m', 'cm', 'cm', 'cm', 'cm', 'cm', 'cm'])
-  check('Z02 first method from the setting; first render: empty cm reveals, meters at the minimum adds', [
+  check('Z02 first method from the setting; first render: empty cm reveals, meters without explicit selection also reveals', [
     modeOfEntry('cm'),
     modeOfEntry('m'),
     decide(modeOfEntry('cm'), '', '', P, P.min_length_cm),
     decide(modeOfEntry('cm'), String(LOCKED.width_cm), '', LOCKED, LOCKED.min_length_cm),
     decide(modeOfEntry('m'), '', '', P, P.min_length_cm),
-  ], ['window', 'length', { kind: 'reveal' }, { kind: 'reveal' }, { kind: 'add', lengthCm: 300 }])
+  ], ['window', 'length', { kind: 'reveal' }, { kind: 'reveal' }, { kind: 'reveal' }])
 
   // ── الحد الأدنى (المقارنة بالطول المحسوب قبل التقريب) ──
   check('Z10 locked width = one strip: the typed height is the length; below the minimum is blocked', [
@@ -193,12 +193,12 @@ export function runSizeCases(): { passed: number; failures: SizeCaseFailure[] } 
   check('Z41 below-minimum message follows the product (250)', (cmEntryState('100', '200', P250) as { message: string }).message, 'أقل طول للطلب 250 سم (2.5 متر).')
 
   // ── طريقة المتر بعد التحويل ──
-  check('Z50 meters after the switch: last valid meter choice, otherwise the minimum', [
+  check('Z50 meters after the switch: last valid meter choice, otherwise undefined (unset)', [
     meterLengthOf(null, P),
     meterLengthOf(450, P),
     meterLengthOf(275, P),
     meterLengthOf(250, P),
-  ], [300, 450, 300, 300])
+  ], [undefined, 450, undefined, undefined])
 
   // ── المسودة (B2: اختيار المتر محفوظ لوحده) ──
   const meter500ThenCm400 = sizeDraftOf({ rulesKey: KEY, widthCm: 120, mode: 'window', width: '100', height: '400', lengthCm: 400, meterCm: 500 })
@@ -213,16 +213,16 @@ export function runSizeCases(): { passed: number; failures: SizeCaseFailure[] } 
     500,
   ])
   const cmOnly = storeAndRestore(sizeDraftOf({ rulesKey: KEY, widthCm: 120, mode: 'window', width: '100', height: '400', lengthCm: 400, meterCm: null }))
-  check('Z61 cm only, then the first switch to meters = the minimum (the cm length is never a meter choice)', [cmOnly?.meterLengthCm ?? null, meterLengthOf(cmOnly?.meterLengthCm ?? null, P)], [null, 300])
+  check('Z61 cm only, then the first switch to meters = unset (the cm length is never a meter choice)', [cmOnly?.meterLengthCm ?? null, meterLengthOf(cmOnly?.meterLengthCm ?? null, P)], [null, undefined])
   const cmBelow = storeAndRestore(sizeDraftOf({ rulesKey: KEY, widthCm: 120, mode: 'window', width: '100', height: '150', lengthCm: 300, meterCm: null }))
   check('Z62 cm draft below the minimum restores its values and stays blocked', [
     cmBelow,
     cmBelow === null ? null : decide(cmBelow.mode, cmBelow.windowWidth, cmBelow.windowHeight, P, 300),
   ], [{ widthCm: 120, mode: 'window', windowWidth: '100', windowHeight: '150', meterLengthCm: null }, { kind: 'reveal' }])
-  check('Z63 meter draft: valid choice kept · invalid choice = minimum', [
+  check('Z63 meter draft: valid choice kept · invalid choice = undefined (unset)', [
     storeAndRestore(sizeDraftOf({ rulesKey: KEY, widthCm: 120, mode: 'length', width: '', height: '', lengthCm: 500, meterCm: 500 }))?.meterLengthCm,
     meterLengthOf(storeAndRestore(sizeDraftOf({ rulesKey: KEY, widthCm: 120, mode: 'length', width: '', height: '', lengthCm: 520, meterCm: 520 }))?.meterLengthCm ?? null, P),
-  ], [500, 300])
+  ], [500, undefined])
   check('Z64 old drafts (no meterCm): meters = lengthCm · cm = no meter choice', [
     storeAndRestore({ rules: KEY, widthCm: 120, mode: 'length', windowWidth: '', windowHeight: '', lengthCm: 450 })?.meterLengthCm,
     storeAndRestore({ rules: KEY, widthCm: 120, mode: 'window', windowWidth: '100', windowHeight: '400', lengthCm: 400 })?.meterLengthCm,
