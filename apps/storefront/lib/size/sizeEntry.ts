@@ -193,7 +193,7 @@ export function sizeDraftOf(input: {
   mode: SizeMode
   width: string
   height: string
-  lengthCm: number
+  lengthCm: number | undefined
   meterCm: number | null
 }): SizeDraft {
   return {
@@ -243,7 +243,7 @@ export function isUntouchedSize(input: {
   height: string
   widthCm: number
   productWidthCm: number
-  lengthCm: number
+  lengthCm: number | undefined
   minLengthCm: number
   meterCm: number | null
 }): boolean {
