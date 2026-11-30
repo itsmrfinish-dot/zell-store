@@ -306,7 +306,7 @@ export function SizePanel({
       ) : (
         <div className="mt-4 space-y-3">
           <div className="flex items-center justify-between gap-3 rounded-lg border border-border p-2">
-            <StepButton onClick={() => stepBy(-1)} disabled={lengthCm <= current.min_length_cm} label="قلّل الطول">
+            <StepButton onClick={() => stepBy(-1)} disabled={lengthCm === undefined || lengthCm <= current.min_length_cm} label="قلّل الطول">
               <Minus className="h-5 w-5" />
             </StepButton>
 
@@ -319,7 +319,7 @@ export function SizePanel({
               </p>
             </div>
 
-            <StepButton onClick={() => stepBy(1)} disabled={lengthCm >= current.max_length_cm} label="زوّد الطول">
+            <StepButton onClick={() => stepBy(1)} disabled={lengthCm === undefined || lengthCm >= current.max_length_cm} label="زوّد الطول">
               <Plus className="h-5 w-5" />
             </StepButton>
           </div>
@@ -335,7 +335,7 @@ export function SizePanel({
               </label>
               <select
                 id="exact-length"
-                value={String(lengthCm)}
+                value={lengthCm !== undefined ? String(lengthCm) : ""}
                 onChange={(event) => setMeter(Number(event.target.value))}
                 className={inputClasses}
               >
