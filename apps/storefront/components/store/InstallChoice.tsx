@@ -105,7 +105,7 @@ export function InstallChoice({
           {estimate > 0 ? (
             <p>
               {context === 'product' ? 'تقدير التركيب للطول ده: ' : 'تقدير التركيب لأفلام السلة: '}
-              <Num>{lengthCm !== undefined ? formatLength(lengthCm) : null}</Num> = <Num>{formatPiastres(estimate)}</Num>
+              {lengthCm !== undefined && <Num>{formatLength(lengthCm)}</Num>} = <Num>{formatPiastres(estimate)}</Num>
             </p>
           ) : null}
           <p>
