@@ -126,7 +126,7 @@ export function SizePanel({
   useLayoutEffect(() => {
     if (!decisionRef) return
     decisionRef.current = () => {
-    if (lengthCm === undefined) return { kind: 'disabled' } as const
+    if (lengthCm === undefined) return { kind: 'disabled' } as SizeDecision
     const len = lengthCm ?? 0;
     return sizeDecision({ mode, widthText: windowWidthFor(current), heightText: height, rules: current, meterLengthCm: len })
   }
