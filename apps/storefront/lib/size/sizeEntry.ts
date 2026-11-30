@@ -35,7 +35,7 @@ export function modeOfEntry(entry: ProductSizeEntry): SizeMode {
 }
 
 export type CmEntryState =
-  | { kind: 'ok'; lengthCm: number; strips: number; neededCm: number }
+  | { kind: 'ok'; lengthCm: number | undefined; strips: number; neededCm: number }
   | { kind: 'empty'; message: string }
   | { kind: 'invalid'; message: string }
   | { kind: 'below_min'; message: string; strips: number; neededCm: number }
@@ -114,9 +114,10 @@ export function sizeDecision(snapshot: SizeSnapshot): SizeDecision {
   return { kind: 'reveal' }
 }
 
-/** طول طريقة المتر بعد التحويل: آخر اختيار صالح بالمتر، وإلا الحد الأدنى. */
-export function meterLengthOf(last: number | null, rules: StoreProduct): number {
-  return last !== null && validateLength(last, rules).ok ? last : rules.min_length_cm
+/** Returns the last valid metre selection, or undefined if none selected or invalid. */
+export function meterLengthOf(last: number | null, rules: StoreProduct): number | undefined {
+  // Note: returns undefined (not minimum) when metre selection is null/invalid
+  return last !== null && validateLength(last, rules).ok ? last : undefined
 }
 
 // ── المسودة ───────────────────────────────────────────────────────────
@@ -128,7 +129,7 @@ export type SizeDraft = {
   windowWidth: string
   windowHeight: string
   /** الطول المعروض وقت الحفظ (مشترك) — مابيتستعملش كاختيار متر غير في المسودات القديمة لطريقة المتر. */
-  lengthCm: number
+  lengthCm: number | undefined
   /**
    * LENGTH-INPUT — آخر طول اختاره العميل بالمتر، منفصل عن ناتج السنتيمتر. null = ماختارش بالمتر.
    * غايب = مسودة قديمة (قبل LENGTH-INPUT): طريقة المتر = lengthCm، وطريقة السنتيمتر = null.
@@ -193,7 +194,7 @@ export function sizeDraftOf(input: {
   mode: SizeMode
   width: string
   height: string
-  lengthCm: number
+  lengthCm: number | undefined
   meterCm: number | null
 }): SizeDraft {
   return {
@@ -243,7 +244,7 @@ export function isUntouchedSize(input: {
   height: string
   widthCm: number
   productWidthCm: number
-  lengthCm: number
+  lengthCm: number | undefined
   minLengthCm: number
   meterCm: number | null
 }): boolean {
