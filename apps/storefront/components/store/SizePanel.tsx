@@ -131,7 +131,7 @@ export function SizePanel({
   }
   })
   useEffect(() => {
-    if (okLength !== null && okLength !== lengthCm) onLengthChange(okLength)
+    if (okLength !== null && okLength !== undefined && okLength !== lengthCm) onLengthChange(okLength)
   }, [okLength])
 
   const shake = () => {
@@ -459,7 +459,7 @@ export function SizePanel({
         <p className="mt-2 text-xs text-muted">
           <Num>{String(cmState.strips)}</Num> {cmState.strips === 1 ? 'شريحة' : 'شرايح'} × <Num>{height}</Num> سم ={' '}
           <Num>{String(cmState.neededCm)}</Num> سم
-          {cmState.lengthCm > cmState.neededCm ? (
+          {cmState.lengthCm !== undefined && cmState.lengthCm > cmState.neededCm ? (
             <>
               {' ← بنقرّبها لـ '}
               <Num>{String(cmState.lengthCm)}</Num>
