@@ -13,7 +13,7 @@ import {
   sdkReady,
   type PixelCatalog,
 } from './metaPixel'
-import { addToCartParams, initiateCheckoutParams, purchaseParams, viewContentParams } from './pixelEvents'
+import { addToCartParams, claimPurchaseEvent, generatePurchaseEventId, getPurchaseOrderData, initiateCheckoutParams, purchaseEventPayload, purchaseParams, viewContentParams } from './pixelEvents'
 import { createPixelRuntime, PIXEL_LOAD_TIMEOUT_MS, PIXEL_QUEUE_MAX, PIXEL_SDK_SRC, type FbqLike, type PixelEnv } from './pixelRuntime'
 import { decideEligibility } from './pixelBridge'
 
@@ -42,6 +42,7 @@ function fakeEnv(start: string, referrer = '') {
   let href = at(start)
   const log: string[] = []
   const sdkCalls: FakeCall[] = []
+  const receiptPurchaseCalls: unknown[][] = []
   let fbq: (FbqLike & { queue?: unknown[] }) | undefined
   let idle: (() => void) | null = null
   let timer: (() => void) | null = null
@@ -59,6 +60,7 @@ function fakeEnv(start: string, referrer = '') {
       href = ORIGIN + url
     },
     getFbq: () => fbq,
+    sendReceiptPurchase: (pixelId, params, eventID) => receiptPurchaseCalls.push([pixelId, params, eventID]),
     installStub: () => {
       log.push('stub')
       const stub = ((...args: unknown[]) => {
@@ -87,6 +89,7 @@ function fakeEnv(start: string, referrer = '') {
     env,
     log,
     sdkCalls,
+    receiptPurchaseCalls,
     setHref: (path: string) => {
       href = at(path)
     },
@@ -120,7 +123,7 @@ function tracks(calls: FakeCall[]): string[] {
   return calls.filter((c) => c[0] === 'track').map((c) => String(c[1]))
 }
 
-export function runMetaPixelCases(): { passed: number; failures: PixelCaseFailure[] } {
+export async function runMetaPixelCases(): Promise<{ passed: number; failures: PixelCaseFailure[] }> {
   // ── الـ ID ──
   check('M01 id: empty · spaces · letters · short · long · valid · trimmed', [
     normalizeMetaPixelId(''),
@@ -498,6 +501,29 @@ export function runMetaPixelCases(): { passed: number; failures: PixelCaseFailur
     rt.arm(ID, CATALOG, { hrefs: [at('/'), at('/#products')], overflow: false })
     f.runIdle()
     check('R31 history does not end at the current address (ambiguous = unknown): tainted, no request', [rt.isTainted(), f.log.filter((l) => l.startsWith('request'))], [true, []])
+  }
+
+  // ── Purchase event ID, privacy, replay, and the one-event order-route exception ──
+  const orderNumber = 'FLM-ABC123'
+  const receipt = { order_number: orderNumber, total_piastres: 12345, items: [{ product_id: 7 }] }
+  const browserOrder = getPurchaseOrderData(receipt)
+  const serverOrder = getPurchaseOrderData({ order_number: orderNumber, total_piastres: 12345, replayed: false })
+  const browserEventID = browserOrder ? await generatePurchaseEventId(browserOrder.orderNumber) : ''
+  const serverEventID = serverOrder ? await generatePurchaseEventId(serverOrder.orderNumber) : ''
+  const eventPayload = browserOrder ? purchaseEventPayload(browserOrder, browserEventID) : null
+  check('P01 SHA-256 event ID is stable, hexadecimal, and excludes the human order number', [browserEventID === (browserOrder ? await generatePurchaseEventId(browserOrder.orderNumber) : ''), /^[a-f0-9]{64}$/.test(browserEventID), browserEventID.includes(orderNumber)], [true, true, false])
+  check('P02 receipt and create-order server projections derive the identical Purchase event payload', [browserEventID, serverEventID, eventPayload], [serverEventID, browserEventID, { eventID: browserEventID, value: 123.45, currency: 'EGP' }])
+  check('P03 outgoing Purchase payload never includes the order number', eventPayload ? [Object.keys(eventPayload).sort(), JSON.stringify(eventPayload).includes(orderNumber)] : null, [['currency', 'eventID', 'value'], false])
+  check('P04 create-order replay is rejected and local storage claims a purchase only once', [getPurchaseOrderData({ order_number: orderNumber, total_piastres: 12345, replayed: true }), (() => { const values = new Map<string, string>(); const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } }; return [claimPurchaseEvent(storage, browserEventID), claimPurchaseEvent(storage, browserEventID)] })()], [null, [true, false]])
+  {
+    const f = fakeEnv('/order/' + orderNumber)
+    const rt = createPixelRuntime(f.env, false)
+    rt.arm(ID, CATALOG, { hrefs: [at('/order/' + orderNumber)], overflow: false })
+    const params = { value: 123.45, currency: 'EGP' }
+    rt.track('Purchase', params, browserEventID, true)
+    rt.track('PageView', undefined, browserEventID, true)
+    rt.track('Purchase', params, browserEventID, false)
+    check('P05 only an explicit Purchase can cross the blocked receipt route, with no order number', [f.receiptPurchaseCalls.length, f.receiptPurchaseCalls[0] ?? null, JSON.stringify(f.receiptPurchaseCalls).includes(orderNumber)], [1, [ID, params, browserEventID], false])
   }
 
   return { passed, failures }
