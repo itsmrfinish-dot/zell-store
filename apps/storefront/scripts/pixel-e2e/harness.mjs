@@ -366,6 +366,12 @@ export async function routerRefresh(page) {
 /** فورم الـ Checkout بقيم الحالة ثم «تأكيد الطلب» — الرد من handleRoute. */
 export async function submitOrder(page, state, customer, { replayed = false } = {}) {
   state.replayed = replayed
+  const receiptPath = '/order/' + ORDER_NUMBER
+  const receiptCookieName = 'zell_rcpt_' + ORDER_NUMBER
+  await page.context().addCookies([
+    { name: receiptCookieName, value: 'pixel-e2e-receipt-secret', url: ORIGIN, path: receiptPath, httpOnly: true, sameSite: 'Lax' },
+    { name: receiptCookieName + '_purchase', value: replayed ? '0' : '1', url: ORIGIN, path: receiptPath, httpOnly: true, sameSite: 'Lax' },
+  ])
   await page.waitForSelector('#name', { timeout: 20000 })
   await page.evaluate(() => {
     window.__pixelE2eMark = 'checkout'
