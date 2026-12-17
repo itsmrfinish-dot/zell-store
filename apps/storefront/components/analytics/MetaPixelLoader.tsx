@@ -18,7 +18,7 @@ const MetaPixel = dynamic(() => import('./MetaPixel').then((mod) => mod.MetaPixe
 export function MetaPixelLoader(props: { pixelId: string; productIds: string[]; collectionSlugs: string[] }) {
   const pathname = usePathname()
   // §٢-٥ — الأهلية بتتثبت من أول قيمة يشوفها المستند: بدأ فاضي أو غلط ⇐ مابيتسلّحش أبدًا حتى لو وصل ID صالح بعدين
-  const off = !pixelEligible(props.pixelId)
+  const off = !pixelEligible(props.pixelId) || pathname === '/pixel-purchase-event'
   useEffect(() => {
     markPixelPath(pathname)
   }, [pathname])
