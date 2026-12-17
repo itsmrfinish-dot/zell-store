@@ -53,45 +53,58 @@ export function purchaseParams(result: unknown, lines: readonly PixelLine[]): Pi
 }
 
 /**
- * Generate a stable event_id from the internal order ID using a simple hash.
- * The event_id never contains or exposes the human order number.
- * Used for Meta Conversions API deduplication with the browser event.
+ * Generate the same one-way SHA-256 event ID on browser and server.
+ * Only the hash is returned; the human order number is never part of event data.
  */
-export function generatePurchaseEventId(orderId: string): string {
-  let hash = 0
-  for (let i = 0; i < orderId.length; i++) {
-    const char = orderId.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash = hash & hash
-  }
-  
-  let hash2 = 5381
-  for (let i = 0; i < orderId.length; i++) {
-    hash2 = ((hash2 << 5) + hash2) ^ orderId.charCodeAt(i)
-  }
-  
-  const hex1 = Math.abs(hash).toString(16).padStart(16, '0')
-  const hex2 = Math.abs(hash2).toString(16).padStart(16, '0')
-  return (hex1 + hex2).substring(0, 32)
+export async function generatePurchaseEventId(orderNumber: string): Promise<string> {
+  const normalizedOrderNumber = orderNumber.trim()
+  if (normalizedOrderNumber === '') return ''
+  const digest = await globalThis.crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode('zell-store-purchase:' + normalizedOrderNumber),
+  )
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-/**
- * Extract order data needed for Purchase event and event_id generation.
- * Returns null if order is invalid or replayed=true.
- */
-export function getPurchaseOrderData(result: unknown): { orderId: string; totalPiastres: number } | null {
-  if (typeof result !== 'object' || result === null) return null
-  const order = (result as { order?: unknown }).order
-  if (typeof order !== 'object' || order === null) return null
-  const fields = order as Record<string, unknown>
-  
-  if (fields['replayed'] !== false) return null
-  
-  const orderId = fields['id']
-  const total = fields['totalPiastres']
-  
-  if (typeof orderId !== 'string' || orderId.length === 0) return null
+export type PurchaseOrderData = { orderNumber: string; totalPiastres: number; items: unknown[] }
+
+/** Receipt and create-order projections have snake_case fields; create replays are rejected. */
+export function getPurchaseOrderData(result: unknown): PurchaseOrderData | null {
+  if (typeof result !== 'object' || result === null || Array.isArray(result)) return null
+  const outer = result as Record<string, unknown>
+  const nested = outer['order'] ?? outer['receipt']
+  const value = typeof nested === 'object' && nested !== null && !Array.isArray(nested) ? nested : result
+  const fields = value as Record<string, unknown>
+  if ('replayed' in fields && fields['replayed'] !== false) return null
+  const orderNumber = fields['order_number'] ?? fields['orderNumber']
+  const total = fields['total_piastres'] ?? fields['totalPiastres']
+  if (typeof orderNumber !== 'string' || orderNumber.trim() === '' || orderNumber.length > 128) return null
   if (typeof total !== 'number' || !Number.isSafeInteger(total) || total < 0) return null
-  
-  return { orderId, totalPiastres: total }
+  return { orderNumber, totalPiastres: total, items: Array.isArray(fields['items']) ? fields['items'] : [] }
+}
+
+export type PurchaseEventPayload = { eventID: string; value: number; currency: 'EGP' }
+
+/** The outgoing browser payload deliberately contains no order number or customer fields. */
+export function purchaseEventPayload(order: PurchaseOrderData, eventID: string): PurchaseEventPayload | null {
+  if (!/^[a-f0-9]{64}$/i.test(eventID)) return null
+  return { eventID, value: order.totalPiastres / 100, currency: 'EGP' }
+}
+
+export interface PurchaseEventStorage {
+  getItem(key: string): string | null
+  setItem(key: string, value: string): void
+}
+
+/** Atomically claims a hashed event key for refresh/replay protection; fails closed on storage errors. */
+export function claimPurchaseEvent(storage: PurchaseEventStorage, eventID: string): boolean {
+  if (!/^[a-f0-9]{64}$/i.test(eventID)) return false
+  try {
+    const key = 'zell-meta-purchase:' + eventID
+    if (storage.getItem(key) !== null) return false
+    storage.setItem(key, 'sent')
+    return true
+  } catch {
+    return false
+  }
 }
