@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { generatePurchaseEventId, getPurchaseOrderData } from '@/lib/analytics/pixelEvents'
-import { trackPixel } from '@/lib/analytics/pixelBridge'
+import { generatePurchaseEventId, getPurchaseOrderData } from '../pixelEvents'
+import { trackPixel } from '../pixelBridge'
 
 /**
  * PurchasePixelTracker — Browser-side Purchase event for Meta Pixel.
@@ -43,9 +43,9 @@ export function PurchasePixelTracker({ order }: { order: unknown }): null {
     const purchaseParams = {
       value: orderData.totalPiastres / 100,
       currency: 'EGP',
-      content_ids: [], // No product IDs — this is order-level Purchase event
+      content_ids: [],
       content_type: 'product',
-      num_items: 0, // Order total value is used instead
+      num_items: 0,
     }
 
     // Fire the event with event_id for deduplication
