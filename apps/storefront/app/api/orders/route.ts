@@ -248,6 +248,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       path: receiptCookiePath(order.order_number),
       maxAge: receiptMaxAge,
     })
+    // Server-only eligibility bit: direct/replayed receipt visits never fire browser Purchase.
+    response.cookies.set({
+      name: receiptCookieName(order.order_number) + '_purchase',
+      value: order.replayed ? '0' : '1',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: receiptCookiePath(order.order_number),
+      maxAge: receiptMaxAge,
+    })
   } else {
     // النافذة خلصت أصلاً — يعني replay لطلب أقدم من ٧ أيام. **ممنوع** نضبط
     // كوكي بتدّعي صلاحية مش موجودة؛ zell_get_order_receipt هترفضها برضه.
