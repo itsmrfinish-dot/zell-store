@@ -91,18 +91,21 @@ const read = (file) => readFileSync(file, 'utf8')
   report('C04', bad.length === 0, bad.join(','))
 }
 
-// C05 — Purchase قبل navigateToReceipt ومن غير await
+// C05 — Purchase is exclusive to the verified receipt; CAPI is scheduled after new creation
 {
-  const text = read(path.join(SF, 'components', 'store', 'CheckoutForm.tsx'))
-  const purchase = text.indexOf("trackPixel('Purchase'")
-  const nav = text.indexOf('navigateToReceipt(router')
-  const lines = text.split('\n').filter((line) => line.includes("trackPixel('Purchase'") || line.includes('navigateToReceipt(router'))
-  report('C05', purchase > 0 && nav > purchase && lines.every((line) => !/\bawait\b/.test(line)), 'purchase=' + purchase + ' nav=' + nav)
+  const checkout = read(path.join(SF, 'components', 'store', 'CheckoutForm.tsx'))
+  const receipt = read(path.join(SF, 'app', 'order', '[orderNumber]', 'page.tsx'))
+  const route = read(path.join(SF, 'app', 'api', 'orders', 'route.ts'))
+  const purchase = checkout.indexOf("trackPixel('Purchase'")
+  const tracker = receipt.includes('<PurchasePixelTracker order={receipt} />')
+  const capi = route.indexOf('metaPixelCAPIPurchase(')
+  const after = route.lastIndexOf('after(async () => {', capi)
+  report('C05', purchase === -1 && tracker && capi > after, 'checkout_purchase=' + purchase + ' receipt_tracker=' + tracker + ' after_capi=' + (capi > after))
 }
 
 // C06 — كل page.tsx متصنّف: 9 أشكال مسموحة + محجوبين
 {
-  const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]']
+  const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]', '/pixel-purchase-event']
   const BLOCKED = ['/order/[orderNumber]', '/track']
   const appDir = path.join(SF, 'app')
   const routes = walk(appDir, (file) => /[\\/]page\.tsx$/.test(file)).map((file) => {
