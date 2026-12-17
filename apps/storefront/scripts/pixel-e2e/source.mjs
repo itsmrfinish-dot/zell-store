@@ -131,6 +131,23 @@ export function createPixelSource({ port, readKey, serviceKey }) {
         } catch {
           args = {}
         }
+        if (rpc[1] === 'zell_get_order_receipt') {
+          const validReceipt = args.p_order_number === 'FLM-PZQXWK' && typeof args.p_receipt_token_hash === 'string' && /^[a-f0-9]{64}$/i.test(args.p_receipt_token_hash)
+          return send(200, validReceipt ? {
+            order_number: 'FLM-PZQXWK',
+            created_at: '2026-12-17T12:00:00+00:00',
+            governorate: GOVERNORATE,
+            first_name: 'PRIVATE_NAME_P08',
+            phone_last4: '4321',
+            subtotal_piastres: 21700,
+            shipping_piastres: 5000,
+            total_piastres: 26700,
+            installation_requested: false,
+            coupon_code: null,
+            discount_piastres: 0,
+            items: [{ product_name_ar: 'أداة اختبار', length_cm: null, width_cm: null, quantity: 3, sale_unit: 'piece', line_total_piastres: 21700 }],
+          } : null)
+        }
         if (rpc[1] === 'zell_checkout_track_order') {
           return send(200, args.p_order_number === TRACK_ORDER_NUMBER ? trackResponse() : null)
         }
