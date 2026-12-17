@@ -14,7 +14,7 @@ export { isBlockedPath }
 
 export type PixelCatalog = { productIds: ReadonlySet<string>; collectionSlugs: ReadonlySet<string> }
 
-export const PIXEL_STATIC_PATHS: readonly string[] = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools']
+export const PIXEL_STATIC_PATHS: readonly string[] = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/pixel-purchase-event']
 export const PIXEL_POLICY_KEYS: readonly string[] = ['terms', 'shipping', 'returns', 'privacy']
 export const PIXEL_HASHES: Readonly<Record<string, string>> = { '/': '#products' }
 const FBCLID = /^[A-Za-z0-9_-]{1,500}$/
