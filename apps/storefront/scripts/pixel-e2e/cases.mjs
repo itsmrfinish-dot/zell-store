@@ -2,6 +2,7 @@
  * META-PIXEL §٤-٣ — حالات اختبار المتصفح P01–P14ج. كل حالة بتاخد { browser, expect, note, app } وبتفتح سياقاتها بنفسها.
  * app: { applyPixelId(value) } من run.mjs (المصدر الصناعي + /api/revalidate).
  */
+import { createHash } from 'node:crypto'
 import {
   ALT_ORIGIN,
   CART_PIECE,
@@ -244,40 +245,59 @@ export async function P07({ browser, expect, note }) {
 
 export async function P08({ browser, expect, note }) {
   const states = []
-  // (أ) Purchase بالمفاتيح المسموحة بس (سطر قطعة بكمية 3 ⇐ num_items = 3)
+  // (أ) Purchase from the verified receipt document, with a clean URL and stable eventID
   {
     const { context, page, state } = await openContext(browser, { cart: CART_PIECE_3 })
     states.push(state)
     try {
-      const doc = await gotoLoad(page, ORIGIN + '/checkout')
-      await waitForInit(state, doc)
+      const checkoutDoc = await gotoLoad(page, ORIGIN + '/checkout')
+      await waitForInit(state, checkoutDoc)
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER)
-      await sleep(2000)
-      const purchase = tracks(state, doc, 'Purchase')
-      expect(purchase.length === 1, 'Purchase calls = ' + String(purchase.length))
-      const params = purchase[0] ? purchase[0].args[2] : null
+      const hostFrame = await waitFor(
+        () => page.frames().find((frame) => {
+          try { return new URL(frame.url()).pathname === '/pixel-purchase-event' } catch { return false }
+        }) || null,
+        15000,
+        'clean Purchase event frame',
+      )
+      const receiptDoc = await docOf(hostFrame)
+      await waitForInit(state, receiptDoc)
+      const purchase = await waitFor(() => tracks(state, receiptDoc, 'Purchase')[0] || null, 15000, 'receipt Purchase')
+      const params = purchase.args[2] || null
+      const eventOptions = purchase.args[3] || null
       const keys = params ? Object.keys(params).sort() : []
-      expect(JSON.stringify(keys) === JSON.stringify(['content_ids', 'content_type', 'currency', 'num_items', 'value']), 'Purchase keys = ' + JSON.stringify(keys))
+      const expectedEventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
+      expect(JSON.stringify(keys) === JSON.stringify(['currency', 'value']), 'Purchase keys = ' + JSON.stringify(keys))
       expect(params !== null && params.value === 267 && params.currency === 'EGP', 'Purchase value/currency = ' + JSON.stringify(params))
-      expect(params !== null && JSON.stringify(params.content_ids) === JSON.stringify([String(PIECE_ID)]) && params.num_items === 3, 'Purchase content = ' + JSON.stringify(params))
+      expect(eventOptions !== null && eventOptions.eventID === expectedEventID, 'Purchase eventID = ' + JSON.stringify(eventOptions))
+      const purchaseSends = sends(state).filter((entry) => entry.event === 'Purchase')
+      expect(purchaseSends.length === 1, 'Purchase sends = ' + String(purchaseSends.length))
+      const purchaseSend = purchaseSends[0] || null
+      expect(purchaseSend !== null && new URL(purchaseSend.href).pathname === '/pixel-purchase-event' && purchaseSend.referrer === '', 'Purchase URL/referrer = ' + JSON.stringify(purchaseSend))
+      expect(!JSON.stringify({ params, eventOptions, purchaseSend }).includes(ORDER_NUMBER), 'human order number reached Meta')
+      expect(!JSON.stringify({ params, eventOptions, purchaseSend }).includes('PRIVATE_'), 'customer data reached Meta')
       expect(state.orders.length === 1 && state.orders[0].includes(PRIVATE_CUSTOMER.name), 'order body did not reach the mocked /api/orders')
-      note('purchase', { params, receiptNewDocument: !receipt.sameDocument })
+      expect(receipt.url.includes('/order/'), 'receipt navigation failed: ' + receipt.url)
+      note('purchase', { params, eventOptions, purchaseSend, receiptNewDocument: !receipt.sameDocument })
     } finally {
       await context.close()
     }
   }
-  // (ب) replayed = true ⇐ مفيش Purchase
+  // (ب) replayed = true ⇐ marker cookie suppresses the browser Purchase too
   {
     const { context, page, state } = await openContext(browser, { cart: CART_PIECE })
     states.push(state)
     try {
-      const doc = await gotoLoad(page, ORIGIN + '/checkout')
-      await waitForInit(state, doc)
+      const checkoutDoc = await gotoLoad(page, ORIGIN + '/checkout')
+      await waitForInit(state, checkoutDoc)
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER, { replayed: true })
       await sleep(2000)
-      expect(tracks(state, doc, 'Purchase').length === 0, 'Purchase sent for replayed = true')
+      const purchaseFrame = page.frames().some((frame) => {
+        try { return new URL(frame.url()).pathname === '/pixel-purchase-event' } catch { return false }
+      })
+      expect(!purchaseFrame && sends(state).filter((entry) => entry.event === 'Purchase').length === 0, 'Purchase sent for replayed = true')
       expect(receipt.url.includes('/order/'), 'no receipt navigation for replayed = true')
-      note('replayed', { purchaseCalls: tracks(state, doc, 'Purchase').length })
+      note('replayed', { purchaseFrame, purchaseSends: sends(state).filter((entry) => entry.event === 'Purchase').length })
     } finally {
       await context.close()
     }
