@@ -8,6 +8,7 @@
  * ⚠️ مفيش أي نداء لـ fbq هنا. الأحداث قبل تسجيل الجسر بتستنى في الذاكرة (20 بالكتير) ومابتطلعش لأي مكان.
  */
 import type { PixelEvent, PixelParams } from './pixelEvents'
+import { sendPurchaseInSafeFrame } from './purchasePixelFrame'
 
 export type PixelBridge = {
   track: (event: PixelEvent, params?: PixelParams, eventID?: string, receiptPurchase?: boolean) => void
@@ -28,6 +29,8 @@ export type PixelBoot = {
   bridge: PixelBridge | null
   /** §٢-٥ — أهلية المستند من أول قيمة ID شافها في المتصفح (null = لسه). فاضي أو غلط ⇐ مش مؤهّل لباقي عمره. */
   eligible: boolean | null
+  /** Public pixel ID retained for the explicit receipt-only safe-frame transport. */
+  pixelId: string
   /** ع١-ب — عناوين المستند قبل التسليح (تقريب لسجل التنقّل فيه)، بحد PIXEL_SEEN_MAX. */
   seen: string[]
   /** ع١-ب — السجل عدّى الحد ⇐ مش معروف. */
@@ -61,6 +64,7 @@ export function pixelBoot(): PixelBoot {
       pending: [],
       bridge: null,
       eligible: null,
+      pixelId: '',
       seen: typeof window === 'undefined' ? [] : [window.location.href],
       seenOverflow: false,
       recorder: false,
@@ -142,6 +146,7 @@ export function pixelEligible(pixelId: string): boolean {
   if (typeof window === 'undefined') return pixelId !== ''
   try {
     const boot = pixelBoot()
+    boot.pixelId = pixelId
     const decision = decideEligibility(boot.eligible, pixelId)
     boot.eligible = decision.pinned
     return decision.allowed
@@ -182,7 +187,7 @@ export function trackReceiptPurchase(params: PixelParams, eventID: string): void
     const boot = pixelBoot()
     if (boot.eligible !== true) return
     if (boot.bridge) boot.bridge.track('Purchase', params, eventID, true)
-    else if (boot.pending.length < PIXEL_PENDING_MAX) boot.pending.push({ event: 'Purchase', params, eventID, receiptPurchase: true })
+    else sendPurchaseInSafeFrame(boot.pixelId, params, eventID)
   } catch {
     // Pixel tracking never interrupts the receipt page.
   }
