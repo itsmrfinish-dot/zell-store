@@ -8,6 +8,7 @@ import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { createPixelRuntime, type FbqLike, type PixelEnv, type PixelRuntime } from '../../lib/analytics/pixelRuntime'
 import { isBlockedPath, pixelBoot, pixelPrior } from '../../lib/analytics/pixelBridge'
+import { sendPurchaseInSafeFrame } from '../../lib/analytics/purchasePixelFrame'
 
 type FbqStub = FbqLike & { push?: unknown; loaded?: boolean; version?: string; disablePushState?: boolean }
 type PixelWindow = Window & { fbq?: FbqStub; _fbq?: FbqStub }
@@ -22,6 +23,7 @@ function browserEnv(): PixelEnv {
       window.history.replaceState(window.history.state, '', url)
     },
     getFbq: () => w.fbq,
+    sendReceiptPurchase: (pixelId, params, eventID) => sendPurchaseInSafeFrame(pixelId, params, eventID),
     installStub: () => {
       if (w.fbq) return
       // نفس الطابور المعتاد، فاضي ومن غير أي أمر أو ID
@@ -141,7 +143,7 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
     rt.track('PageView')
     // الأحداث اللي اتنادت قبل ما المكوّن يشتغل (زي ViewContent في أول عرض) بعد PageView
     const boot = pixelBoot()
-    for (const item of boot.pending.splice(0)) rt.track(item.event, item.params)
+    for (const item of boot.pending.splice(0)) rt.track(item.event, item.params, item.eventID, item.receiptPurchase)
   }, [pathname])
 
   return null
