@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
-import { generatePurchaseEventId, getPurchaseOrderData } from '../pixelEvents'
-import { trackPixel } from '../pixelBridge'
+import { generatePurchaseEventId, getPurchaseOrderData } from '../../lib/analytics/pixelEvents'
+import { trackPixel } from '../../lib/analytics/pixelBridge'
 
 /**
  * PurchasePixelTracker — Browser-side Purchase event for Meta Pixel.
