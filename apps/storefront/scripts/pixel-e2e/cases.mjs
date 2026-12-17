@@ -255,6 +255,17 @@ export async function P08({ browser, expect, note }) {
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER)
       const receiptCookies = await context.cookies(page.url())
       const receiptHeading = await page.locator('h1').first().textContent().catch(() => null)
+      const orderEventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
+      const trackerState = await page.evaluate(() => {
+        const boot = window.__zellPixelBoot
+        return { eligible: boot?.eligible ?? null, bridge: Boolean(boot?.bridge), pending: (boot?.pending || []).map((item) => ({ event: item.event, receiptPurchase: item.receiptPurchase })) }
+      })
+      const claimedEvent = await page.evaluate((eventID) => { try { return window.localStorage.getItem('zell-meta-purchase:' + eventID) } catch { return 'storage-blocked' } }, orderEventID)
+      expect(receiptHeading === 'تم تسجيل طلبك', 'receipt heading = ' + String(receiptHeading))
+      expect(receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER), 'receipt cookie missing')
+      expect(receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER + '_purchase' && cookie.value === '1'), 'fresh-order marker missing')
+      expect(trackerState.eligible === true && trackerState.bridge, 'Pixel bridge state = ' + JSON.stringify(trackerState))
+      expect(claimedEvent === 'sent', 'tracker did not claim event: ' + String(claimedEvent))
       note('receipt evidence', {
         heading: receiptHeading,
         hasReceiptCookie: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER),
@@ -274,7 +285,7 @@ export async function P08({ browser, expect, note }) {
       const params = purchase.args[2] || null
       const eventOptions = purchase.args[3] || null
       const keys = params ? Object.keys(params).sort() : []
-      const expectedEventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
+      const expectedEventID = orderEventID
       expect(JSON.stringify(keys) === JSON.stringify(['currency', 'value']), 'Purchase keys = ' + JSON.stringify(keys))
       expect(params !== null && params.value === 267 && params.currency === 'EGP', 'Purchase value/currency = ' + JSON.stringify(params))
       expect(eventOptions !== null && eventOptions.eventID === expectedEventID, 'Purchase eventID = ' + JSON.stringify(eventOptions))
