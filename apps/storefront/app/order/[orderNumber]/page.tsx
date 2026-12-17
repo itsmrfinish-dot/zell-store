@@ -174,7 +174,7 @@ export default async function OrderReceiptPage({
 
   return (
     <Container className="py-10 sm:py-14">
-      <PurchasePixelTracker order={receipt} />
+      <PurchasePixelTracker order={receipt} enabled={store.get(receiptCookieName(orderNumber) + '_purchase')?.value === '1'} />
       <div className="mx-auto max-w-xl space-y-4">
         <div className="flex gap-3 rounded-lg border border-border bg-card p-5">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
