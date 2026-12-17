@@ -23,26 +23,27 @@ import { Container } from '../../../components/ui/Container'
 import { buttonClasses } from '../../../components/ui/Button'
 import { Num } from '../../../components/store/Num'
 import { OrderNumberKeep } from '../../../components/store/OrderNumberKeep'
+import { PurchasePixelTracker } from '../../../components/analytics/PurchasePixelTracker'
 
 /**
- * صفحة الإيصال — ORDER-FLOW-PLAN.md §6.5.
+ * ØµÙØ­Ø© Ø§ÙØ¥ÙØµØ§Ù â ORDER-FLOW-PLAN.md Â§6.5.
  *
- * 🔒 الوصول بكوكي HttpOnly مقيّدة بمسار الطلب. **مفيش سر في أي URL** —
- *    لا query ولا path (ب٨). الكوكي بتتقرا سيرفر-سايد بس.
+ * ð Ø§ÙÙØµÙÙ Ø¨ÙÙÙÙ HttpOnly ÙÙÙÙØ¯Ø© Ø¨ÙØ³Ø§Ø± Ø§ÙØ·ÙØ¨. **ÙÙÙØ´ Ø³Ø± ÙÙ Ø£Ù URL** â
+ *    ÙØ§ query ÙÙØ§ path (Ø¨Ù¨). Ø§ÙÙÙÙÙ Ø¨ØªØªÙØ±Ø§ Ø³ÙØ±ÙØ±-Ø³Ø§ÙØ¯ Ø¨Ø³.
  *
- * ⚠️ حالة «غير متاح» **واحدة لكل الأسباب** (§6.7): شكل غلط · مفيش كوكي ·
- *    الطلب مش موجود · الرمز غلط · النافذة خلصت. التمييز بينهم بيخلّي الصفحة
- *    oracle لتعداد أرقام الطلبات.
+ * â ï¸ Ø­Ø§ÙØ© Â«ØºÙØ± ÙØªØ§Ø­Â» **ÙØ§Ø­Ø¯Ø© ÙÙÙ Ø§ÙØ£Ø³Ø¨Ø§Ø¨** (Â§6.7): Ø´ÙÙ ØºÙØ· Â· ÙÙÙØ´ ÙÙÙÙ Â·
+ *    Ø§ÙØ·ÙØ¨ ÙØ´ ÙÙØ¬ÙØ¯ Â· Ø§ÙØ±ÙØ² ØºÙØ· Â· Ø§ÙÙØ§ÙØ°Ø© Ø®ÙØµØª. Ø§ÙØªÙÙÙØ² Ø¨ÙÙÙÙ Ø¨ÙØ®ÙÙÙ Ø§ÙØµÙØ­Ø©
+ *    oracle ÙØªØ¹Ø¯Ø§Ø¯ Ø£Ø±ÙØ§Ù Ø§ÙØ·ÙØ¨Ø§Øª.
  */
 
 export const dynamic = 'force-dynamic'
 
-// الصفحة دي عمرها ما تتفهرس: محتواها شخصي ومربوط بكوكي متصفح واحد.
+// Ø§ÙØµÙØ­Ø© Ø¯Ù Ø¹ÙØ±ÙØ§ ÙØ§ ØªØªÙÙØ±Ø³: ÙØ­ØªÙØ§ÙØ§ Ø´Ø®ØµÙ ÙÙØ±Ø¨ÙØ· Ø¨ÙÙÙÙ ÙØªØµÙØ­ ÙØ§Ø­Ø¯.
 export const metadata = {
   robots: { index: false, follow: false },
 }
 
-// توقيت ثابت مناسب للزبون — مش توقيت السيرفر (UTC على Vercel).
+// ØªÙÙÙØª Ø«Ø§Ø¨Øª ÙÙØ§Ø³Ø¨ ÙÙØ²Ø¨ÙÙ â ÙØ´ ØªÙÙÙØª Ø§ÙØ³ÙØ±ÙØ± (UTC Ø¹ÙÙ Vercel).
 const TIME_ZONE = 'Africa/Cairo'
 
 function isFiniteInteger(value: unknown): value is number {
@@ -50,12 +51,12 @@ function isFiniteInteger(value: unknown): value is number {
 }
 
 /**
- * حارس كامل لشكل إسقاط الإيصال.
+ * Ø­Ø§Ø±Ø³ ÙØ§ÙÙ ÙØ´ÙÙ Ø¥Ø³ÙØ§Ø· Ø§ÙØ¥ÙØµØ§Ù.
  *
- * ⚠️ لازم يعدّي **قبل** أي عرض: أي شكل غير متوقع لو وصل الـrender بيرمي جوه
- *    الـrender (مثلاً items.map على حاجة مش مصفوفة) فيطلع صفحة خطأ من Next —
- *    وده بيكسر قاعدة «حالة غير متاح واحدة لكل الأسباب» ويكشف إن في حاجة
- *    مختلفة حصلت. الشكل مضمون من دالة منشورة، والحارس ده للانحراف المستقبلي.
+ * â ï¸ ÙØ§Ø²Ù ÙØ¹Ø¯ÙÙ **ÙØ¨Ù** Ø£Ù Ø¹Ø±Ø¶: Ø£Ù Ø´ÙÙ ØºÙØ± ÙØªÙÙØ¹ ÙÙ ÙØµÙ Ø§ÙÙrender Ø¨ÙØ±ÙÙ Ø¬ÙÙ
+ *    Ø§ÙÙrender (ÙØ«ÙØ§Ù items.map Ø¹ÙÙ Ø­Ø§Ø¬Ø© ÙØ´ ÙØµÙÙÙØ©) ÙÙØ·ÙØ¹ ØµÙØ­Ø© Ø®Ø·Ø£ ÙÙ Next â
+ *    ÙØ¯Ù Ø¨ÙÙØ³Ø± ÙØ§Ø¹Ø¯Ø© Â«Ø­Ø§ÙØ© ØºÙØ± ÙØªØ§Ø­ ÙØ§Ø­Ø¯Ø© ÙÙÙ Ø§ÙØ£Ø³Ø¨Ø§Ø¨Â» ÙÙÙØ´Ù Ø¥Ù ÙÙ Ø­Ø§Ø¬Ø©
+ *    ÙØ®ØªÙÙØ© Ø­ØµÙØª. Ø§ÙØ´ÙÙ ÙØ¶ÙÙÙ ÙÙ Ø¯Ø§ÙØ© ÙÙØ´ÙØ±Ø©Ø ÙØ§ÙØ­Ø§Ø±Ø³ Ø¯Ù ÙÙØ§ÙØ­Ø±Ø§Ù Ø§ÙÙØ³ØªÙØ¨ÙÙ.
  */
 function isReceipt(value: unknown): value is Receipt {
   if (typeof value !== 'object' || value === null) return false
@@ -70,13 +71,13 @@ function isReceipt(value: unknown): value is Receipt {
   if (!isFiniteInteger(candidate['shipping_piastres'])) return false
   if (!isFiniteInteger(candidate['total_piastres'])) return false
 
-  // 0018 — أرقام التركيب لازم تكون صحيحة لو الطلب فيه فني
+  // 0018 â Ø£Ø±ÙØ§Ù Ø§ÙØªØ±ÙÙØ¨ ÙØ§Ø²Ù ØªÙÙÙ ØµØ­ÙØ­Ø© ÙÙ Ø§ÙØ·ÙØ¨ ÙÙÙ ÙÙÙ
   if (candidate['installation_requested'] === true) {
     if (!isFiniteInteger(candidate['installation_piastres'])) return false
     if (!isFiniteInteger(candidate['installation_travel_piastres'])) return false
   }
 
-  // 0019 — الخصم لو موجود لازم رقم صحيح مش سالب، والكود نص أو null
+  // 0019 â Ø§ÙØ®ØµÙ ÙÙ ÙÙØ¬ÙØ¯ ÙØ§Ø²Ù Ø±ÙÙ ØµØ­ÙØ­ ÙØ´ Ø³Ø§ÙØ¨Ø ÙØ§ÙÙÙØ¯ ÙØµ Ø£Ù null
   const discount = candidate['discount_piastres']
   if (discount !== undefined && !(isFiniteInteger(discount) && discount >= 0)) return false
   const couponCode = candidate['coupon_code']
@@ -88,7 +89,7 @@ function isReceipt(value: unknown): value is Receipt {
     if (typeof entry !== 'object' || entry === null) return false
     const item = entry as Record<string, unknown>
     if (typeof item['product_name_ar'] !== 'string') return false
-    // 0016 — سطر القطعة: عدد من غير طول/عرض
+    // 0016 â Ø³Ø·Ø± Ø§ÙÙØ·Ø¹Ø©: Ø¹Ø¯Ø¯ ÙÙ ØºÙØ± Ø·ÙÙ/Ø¹Ø±Ø¶
     if (item['sale_unit'] === 'piece') {
       if (!isFiniteInteger(item['quantity'])) return false
     } else {
@@ -105,13 +106,14 @@ function Unavailable() {
   return (
     <Container className="py-16">
       <div className="mx-auto max-w-lg rounded-lg border border-border bg-card px-6 py-12 text-center">
-        <h1 className="text-lg font-bold text-fg">الإيصال غير متاح</h1>
+      <PurchasePixelTracker order={receipt} />
+        <h1 className="text-lg font-bold text-fg">Ø§ÙØ¥ÙØµØ§Ù ØºÙØ± ÙØªØ§Ø­</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted">
-          الرابط ده مش شغّال من المتصفح ده، أو النافذة خلصت. لو عندك طلب مسجّل كلّمنا على واتساب
-          وإحنا نراجعه معاك.
+          Ø§ÙØ±Ø§Ø¨Ø· Ø¯Ù ÙØ´ Ø´ØºÙØ§Ù ÙÙ Ø§ÙÙØªØµÙØ­ Ø¯ÙØ Ø£Ù Ø§ÙÙØ§ÙØ°Ø© Ø®ÙØµØª. ÙÙ Ø¹ÙØ¯Ù Ø·ÙØ¨ ÙØ³Ø¬ÙÙ ÙÙÙÙÙØ§ Ø¹ÙÙ ÙØ§ØªØ³Ø§Ø¨
+          ÙØ¥Ø­ÙØ§ ÙØ±Ø§Ø¬Ø¹Ù ÙØ¹Ø§Ù.
         </p>
         <Link href="/" className={buttonClasses('primary', 'md', 'mt-6 inline-flex')}>
-          رجوع للمتجر
+          Ø±Ø¬ÙØ¹ ÙÙÙØªØ¬Ø±
         </Link>
       </div>
     </Container>
@@ -137,9 +139,9 @@ export default async function OrderReceiptPage({
     return <Unavailable />
   }
 
-  // ⚠️ restRpc بترمي لو الـcredentials ناقصة. أي استثناء لازم ينزل على **نفس**
-  //    حالة «غير متاح» العامة — مش صفحة خطأ من Next، ومن غير أي تمييز يقول
-  //    هل الطلب موجود ولا لأ.
+  // â ï¸ restRpc Ø¨ØªØ±ÙÙ ÙÙ Ø§ÙÙcredentials ÙØ§ÙØµØ©. Ø£Ù Ø§Ø³ØªØ«ÙØ§Ø¡ ÙØ§Ø²Ù ÙÙØ²Ù Ø¹ÙÙ **ÙÙØ³**
+  //    Ø­Ø§ÙØ© Â«ØºÙØ± ÙØªØ§Ø­Â» Ø§ÙØ¹Ø§ÙØ© â ÙØ´ ØµÙØ­Ø© Ø®Ø·Ø£ ÙÙ NextØ ÙÙÙ ØºÙØ± Ø£Ù ØªÙÙÙØ² ÙÙÙÙ
+  //    ÙÙ Ø§ÙØ·ÙØ¨ ÙÙØ¬ÙØ¯ ÙÙØ§ ÙØ£.
   let result: RpcResult<Receipt | null>
   try {
     result = await restRpc<Receipt | null>('zell_get_order_receipt', {
@@ -156,19 +158,19 @@ export default async function OrderReceiptPage({
     return <Unavailable />
   }
   if (!isReceipt(result.data)) {
-    // null = مش موجود / رمز غلط / النافذة خلصت — ومفيش تمييز بينهم عن قصد.
+    // null = ÙØ´ ÙÙØ¬ÙØ¯ / Ø±ÙØ² ØºÙØ· / Ø§ÙÙØ§ÙØ°Ø© Ø®ÙØµØª â ÙÙÙÙØ´ ØªÙÙÙØ² Ø¨ÙÙÙÙ Ø¹Ù ÙØµØ¯.
     if (result.data !== null) console.error('[receipt] unexpected projection shape')
     return <Unavailable />
   }
 
   const receipt = result.data
-  // 0019 — سطر الخصم من اللقطة؛ null للأوردر القديم أو من غير كوبون (العرض زي ما هو بالظبط)
+  // 0019 â Ø³Ø·Ø± Ø§ÙØ®ØµÙ ÙÙ Ø§ÙÙÙØ·Ø©Ø null ÙÙØ£ÙØ±Ø¯Ø± Ø§ÙÙØ¯ÙÙ Ø£Ù ÙÙ ØºÙØ± ÙÙØ¨ÙÙ (Ø§ÙØ¹Ø±Ø¶ Ø²Ù ÙØ§ ÙÙ Ø¨Ø§ÙØ¸Ø¨Ø·)
   const discount = discountLine(receipt.coupon_code, receipt.discount_piastres)
-  // 0021-D — الموعد المفضّل (لو موجود وشكله سليم، وإلا مابيظهرش)
+  // 0021-D â Ø§ÙÙÙØ¹Ø¯ Ø§ÙÙÙØ¶ÙÙ (ÙÙ ÙÙØ¬ÙØ¯ ÙØ´ÙÙÙ Ø³ÙÙÙØ ÙØ¥ÙØ§ ÙØ§Ø¨ÙØ¸ÙØ±Ø´)
   const preferred = parsePreferredDeliverySnapshot(receipt.preferred_delivery)
-  // 0021-A P2 — المطلوب مقدمًا والمدفوع والباقي من الطلب نفسه (بعد ما الإيصال اتحقق بالتوكن). أي فشل = مايظهرش.
+  // 0021-A P2 â Ø§ÙÙØ·ÙÙØ¨ ÙÙØ¯ÙÙØ§ ÙØ§ÙÙØ¯ÙÙØ¹ ÙØ§ÙØ¨Ø§ÙÙ ÙÙ Ø§ÙØ·ÙØ¨ ÙÙØ³Ù (Ø¨Ø¹Ø¯ ÙØ§ Ø§ÙØ¥ÙØµØ§Ù Ø§ØªØ­ÙÙ Ø¨Ø§ÙØªÙÙÙ). Ø£Ù ÙØ´Ù = ÙØ§ÙØ¸ÙØ±Ø´.
   const money = await fetchOrderMoney(receipt.order_number)
-  // EXPRESS-SHIPPING — نوع الشحن ومدته من لقطة الطلب (بعد التحقق بالتوكن). الطلب القديم أو أي فشل = سطر الشحن زي النهارده.
+  // EXPRESS-SHIPPING â ÙÙØ¹ Ø§ÙØ´Ø­Ù ÙÙØ¯ØªÙ ÙÙ ÙÙØ·Ø© Ø§ÙØ·ÙØ¨ (Ø¨Ø¹Ø¯ Ø§ÙØªØ­ÙÙ Ø¨Ø§ÙØªÙÙÙ). Ø§ÙØ·ÙØ¨ Ø§ÙÙØ¯ÙÙ Ø£Ù Ø£Ù ÙØ´Ù = Ø³Ø·Ø± Ø§ÙØ´Ø­Ù Ø²Ù Ø§ÙÙÙØ§Ø±Ø¯Ù.
   const shippingSnapshot = await fetchOrderShipping(receipt.order_number)
 
   return (
@@ -177,32 +179,32 @@ export default async function OrderReceiptPage({
         <div className="flex gap-3 rounded-lg border border-border bg-card p-5">
           <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-accent" />
           <div className="space-y-1">
-            <h1 className="text-base font-bold text-fg">تم تسجيل طلبك</h1>
+            <h1 className="text-base font-bold text-fg">ØªÙ ØªØ³Ø¬ÙÙ Ø·ÙØ¨Ù</h1>
             <p className="text-xs leading-relaxed text-muted">
-              هنكلّمك على الرقم المنتهي بـ<Num>{receipt.phone_last4}</Num> لتأكيد الطلب والتوصيل. الدفع عند
-              الاستلام.
+              ÙÙÙÙÙÙÙ Ø¹ÙÙ Ø§ÙØ±ÙÙ Ø§ÙÙÙØªÙÙ Ø¨Ù<Num>{receipt.phone_last4}</Num> ÙØªØ£ÙÙØ¯ Ø§ÙØ·ÙØ¨ ÙØ§ÙØªÙØµÙÙ. Ø§ÙØ¯ÙØ¹ Ø¹ÙØ¯
+              Ø§ÙØ§Ø³ØªÙØ§Ù.
             </p>
             {receipt.installation_requested === true ? (
-              <p className="text-xs leading-relaxed text-muted">وهنتفق معاك على معاد فني التركيب.</p>
+              <p className="text-xs leading-relaxed text-muted">ÙÙÙØªÙÙ ÙØ¹Ø§Ù Ø¹ÙÙ ÙØ¹Ø§Ø¯ ÙÙÙ Ø§ÙØªØ±ÙÙØ¨.</p>
             ) : null}
           </div>
         </div>
 
         <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-border bg-border">
           <div className="bg-card p-4">
-            <dt className="text-xs text-muted">رقم الطلب</dt>
+            <dt className="text-xs text-muted">Ø±ÙÙ Ø§ÙØ·ÙØ¨</dt>
             <dd className="mt-1 font-mono text-sm font-bold text-fg">{receipt.order_number}</dd>
           </div>
           <div className="bg-card p-4">
-            <dt className="text-xs text-muted">الاسم</dt>
+            <dt className="text-xs text-muted">Ø§ÙØ§Ø³Ù</dt>
             <dd className="mt-1 text-sm font-semibold text-fg">{receipt.first_name}</dd>
           </div>
           <div className="bg-card p-4">
-            <dt className="text-xs text-muted">المحافظة</dt>
+            <dt className="text-xs text-muted">Ø§ÙÙØ­Ø§ÙØ¸Ø©</dt>
             <dd className="mt-1 text-sm font-semibold text-fg">{receipt.governorate}</dd>
           </div>
           <div className="bg-card p-4">
-            <dt className="text-xs text-muted">تاريخ الطلب</dt>
+            <dt className="text-xs text-muted">ØªØ§Ø±ÙØ® Ø§ÙØ·ÙØ¨</dt>
             <dd className="mt-1 text-sm font-semibold text-fg">
               <Num>{new Date(receipt.created_at).toLocaleDateString('ar-EG', { timeZone: TIME_ZONE })}</Num>
             </dd>
@@ -229,7 +231,7 @@ export default async function OrderReceiptPage({
                 <p className="text-xs text-muted">
                   <Num>
                     {item.sale_unit === 'piece'
-                      ? 'الكمية ' + String(item.quantity ?? 1)
+                      ? 'Ø§ÙÙÙÙØ© ' + String(item.quantity ?? 1)
                       : formatLength(item.length_cm ?? 0)}
                   </Num>
                 </p>
@@ -243,13 +245,13 @@ export default async function OrderReceiptPage({
 
         <div className="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
           <div className="flex justify-between text-muted">
-            <span>الإجمالي الفرعي</span>
+            <span>Ø§ÙØ¥Ø¬ÙØ§ÙÙ Ø§ÙÙØ±Ø¹Ù</span>
             <span><Num>{formatPiastres(receipt.subtotal_piastres)}</Num></span>
           </div>
-          {/* INSTALLER-SHIPPING — فني وشحن محفوظ 0 = من غير سطر شحن (القرار من لقطة الطلب). الطلب القديم بشحن > 0 زي ما هو. */}
+          {/* INSTALLER-SHIPPING â ÙÙÙ ÙØ´Ø­Ù ÙØ­ÙÙØ¸ 0 = ÙÙ ØºÙØ± Ø³Ø·Ø± Ø´Ø­Ù (Ø§ÙÙØ±Ø§Ø± ÙÙ ÙÙØ·Ø© Ø§ÙØ·ÙØ¨). Ø§ÙØ·ÙØ¨ Ø§ÙÙØ¯ÙÙ Ø¨Ø´Ø­Ù > 0 Ø²Ù ÙØ§ ÙÙ. */}
           {installerDeliveryShown(receipt.installation_requested === true, receipt.shipping_piastres) ? null : (
             <div className="flex justify-between text-muted">
-              <span>{shippingSnapshot !== null ? 'الشحن — ' + SHIPPING_METHOD_LABELS[shippingSnapshot.method] : 'الشحن'}</span>
+              <span>{shippingSnapshot !== null ? 'Ø§ÙØ´Ø­Ù â ' + SHIPPING_METHOD_LABELS[shippingSnapshot.method] : 'Ø§ÙØ´Ø­Ù'}</span>
               <span><Num>{formatPiastres(receipt.shipping_piastres)}</Num></span>
             </div>
           )}
@@ -262,22 +264,22 @@ export default async function OrderReceiptPage({
             <>
               <div className="flex justify-between gap-3 text-muted">
                 <span>
-                  أجر التركيب
+                  Ø£Ø¬Ø± Ø§ÙØªØ±ÙÙØ¨
                   {typeof receipt.installation_length_cm === 'number' && typeof receipt.installation_rate_piastres === 'number' ? (
                     <span className="text-xs">
                       {' '}
-                      (<Num>{formatLength(receipt.installation_length_cm) + ' × ' + formatPiastres(receipt.installation_rate_piastres)}</Num>{' '}
-                      للمتر)
+                      (<Num>{formatLength(receipt.installation_length_cm) + ' Ã ' + formatPiastres(receipt.installation_rate_piastres)}</Num>{' '}
+                      ÙÙÙØªØ±)
                     </span>
                   ) : null}
                 </span>
                 <span><Num>{formatPiastres(receipt.installation_piastres ?? 0)}</Num></span>
               </div>
               <div className="flex justify-between text-muted">
-                <span>{installerDeliveryShown(true, receipt.shipping_piastres) ? INSTALLER_DELIVERY_LABEL : 'انتقال الفني'}</span>
+                <span>{installerDeliveryShown(true, receipt.shipping_piastres) ? INSTALLER_DELIVERY_LABEL : 'Ø§ÙØªÙØ§Ù Ø§ÙÙÙÙ'}</span>
                 <span>
                   {(receipt.installation_travel_piastres ?? 0) === 0 && !installerDeliveryShown(true, receipt.shipping_piastres) ? (
-                    'مجاني'
+                    'ÙØ¬Ø§ÙÙ'
                   ) : (
                     <Num>{formatPiastres(receipt.installation_travel_piastres ?? 0)}</Num>
                   )}
@@ -288,13 +290,13 @@ export default async function OrderReceiptPage({
           {discount !== null ? (
             <div className="flex justify-between gap-3 text-muted">
               <span>
-                خصم (<bdi>{discount.code}</bdi>)
+                Ø®ØµÙ (<bdi>{discount.code}</bdi>)
               </span>
               <span><Num>{DISCOUNT_SIGN + formatPiastres(discount.piastres)}</Num></span>
             </div>
           ) : null}
           <div className="flex justify-between border-t border-border pt-2 text-base font-bold text-fg">
-            <span>الإجمالي</span>
+            <span>Ø§ÙØ¥Ø¬ÙØ§ÙÙ</span>
             <span><Num>{formatPiastres(receipt.total_piastres)}</Num></span>
           </div>
         </div>
@@ -303,26 +305,26 @@ export default async function OrderReceiptPage({
           <div className="space-y-2 rounded-lg border border-border bg-card p-4 text-sm">
             <h2 className="text-sm font-bold text-fg">{CHECKOUT_FEE_TEXT.receiptTitle}</h2>
             <div className="flex justify-between gap-3 text-muted">
-              <span>الإجمالي</span>
+              <span>Ø§ÙØ¥Ø¬ÙØ§ÙÙ</span>
               <span><Num>{formatPiastres(money.total)}</Num></span>
             </div>
             {money.fee > 0 ? (
               <div className="flex justify-between gap-3 text-muted">
-                <span>المقدم المطلوب</span>
+                <span>Ø§ÙÙÙØ¯Ù Ø§ÙÙØ·ÙÙØ¨</span>
                 <span><Num>{formatPiastres(money.fee)}</Num></span>
               </div>
             ) : null}
             <div className="flex justify-between gap-3 text-muted">
-              <span>المدفوع فعليًا</span>
+              <span>Ø§ÙÙØ¯ÙÙØ¹ ÙØ¹ÙÙÙØ§</span>
               <span><Num>{formatPiastres(money.paid)}</Num></span>
             </div>
             <div className="flex justify-between gap-3 border-t border-border pt-2 font-bold text-fg">
-              <span>المتبقي غير المدفوع</span>
+              <span>Ø§ÙÙØªØ¨ÙÙ ØºÙØ± Ø§ÙÙØ¯ÙÙØ¹</span>
               <span><Num>{formatPiastres(money.total - money.paid)}</Num></span>
             </div>
             {money.fee > 0 ? (
               <div className="flex justify-between gap-3 font-bold text-fg">
-                <span>المتوقع عند الاستلام بعد سداد المقدم</span>
+                <span>Ø§ÙÙØªÙÙØ¹ Ø¹ÙØ¯ Ø§ÙØ§Ø³ØªÙØ§Ù Ø¨Ø¹Ø¯ Ø³Ø¯Ø§Ø¯ Ø§ÙÙÙØ¯Ù</span>
                 <span><Num>{formatPiastres(money.total - money.fee)}</Num></span>
               </div>
             ) : null}
@@ -331,7 +333,7 @@ export default async function OrderReceiptPage({
         ) : null}
 
         <p className="text-center text-xs text-muted">
-          احفظ الصفحة دي. الرابط شغّال من المتصفح ده لمدة أسبوع.
+          Ø§Ø­ÙØ¸ Ø§ÙØµÙØ­Ø© Ø¯Ù. Ø§ÙØ±Ø§Ø¨Ø· Ø´ØºÙØ§Ù ÙÙ Ø§ÙÙØªØµÙØ­ Ø¯Ù ÙÙØ¯Ø© Ø£Ø³Ø¨ÙØ¹.
         </p>
       </div>
     </Container>
