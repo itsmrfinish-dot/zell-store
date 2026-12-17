@@ -97,10 +97,11 @@ const read = (file) => readFileSync(file, 'utf8')
   const receipt = read(path.join(SF, 'app', 'order', '[orderNumber]', 'page.tsx'))
   const route = read(path.join(SF, 'app', 'api', 'orders', 'route.ts'))
   const purchase = checkout.indexOf("trackPixel('Purchase'")
-  const tracker = receipt.includes('<PurchasePixelTracker order={receipt} />')
+  const tracker = receipt.includes('PurchasePixelTracker order={receipt}') && receipt.includes("enabled={store.get(receiptCookieName(orderNumber) + '_purchase')?.value === '1'}")
+  const replayGate = route.includes("value: order.replayed ? '0' : '1'")
   const capi = route.indexOf('metaPixelCAPIPurchase(')
   const after = route.lastIndexOf('after(async () => {', capi)
-  report('C05', purchase === -1 && tracker && capi > after, 'checkout_purchase=' + purchase + ' receipt_tracker=' + tracker + ' after_capi=' + (capi > after))
+  report('C05', purchase === -1 && tracker && replayGate && capi > after, 'checkout_purchase=' + purchase + ' receipt_tracker=' + tracker + ' replay_gate=' + replayGate + ' after_capi=' + (capi > after))
 }
 
 // C06 — كل page.tsx متصنّف: 9 أشكال مسموحة + محجوبين
