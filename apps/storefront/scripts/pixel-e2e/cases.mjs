@@ -253,6 +253,14 @@ export async function P08({ browser, expect, note }) {
       const checkoutDoc = await gotoLoad(page, ORIGIN + '/checkout')
       await waitForInit(state, checkoutDoc)
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER)
+      const receiptCookies = await context.cookies(page.url())
+      const receiptHeading = await page.locator('h1').first().textContent().catch(() => null)
+      note('receipt evidence', {
+        heading: receiptHeading,
+        hasReceiptCookie: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER),
+        purchaseEligible: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER + '_purchase' && cookie.value === '1'),
+        rpcPaths: state.external.map((entry) => { try { return new URL(entry.url).pathname } catch { return '' } }).filter((pathname) => pathname.includes('/rest/')),
+      })
       const hostFrame = await waitFor(
         () => page.frames().find((frame) => {
           try { return new URL(frame.url()).pathname === '/pixel-purchase-event' } catch { return false }
