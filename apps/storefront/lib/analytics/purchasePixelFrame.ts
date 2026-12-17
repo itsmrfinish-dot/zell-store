@@ -1,6 +1,8 @@
 import { normalizeMetaPixelId } from '@zell/core'
 import type { PixelParams } from './pixelEvents'
-import { isOrderReceiptPath } from './pixelBridge'
+function isOrderReceiptPath(pathname: string): boolean {
+  return /^\/order\/[^/]+\/?$/i.test(pathname)
+}
 
 export const PURCHASE_PIXEL_FRAME_PATH = '/pixel-purchase-event'
 
