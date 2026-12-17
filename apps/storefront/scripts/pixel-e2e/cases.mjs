@@ -258,7 +258,7 @@ export async function P08({ browser, expect, note }) {
       const orderEventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
       const trackerState = await page.evaluate(() => {
         const boot = window.__zellPixelBoot
-        return { eligible: boot?.eligible ?? null, bridge: Boolean(boot?.bridge), pending: (boot?.pending || []).map((item) => ({ event: item.event, receiptPurchase: item.receiptPurchase })) }
+        return { eligible: boot?.eligible ?? null, pixelIdValid: typeof boot?.pixelId === 'string' && /^\d{10,20}$/.test(boot.pixelId), bridge: Boolean(boot?.bridge), pending: (boot?.pending || []).map((item) => ({ event: item.event, receiptPurchase: item.receiptPurchase })) }
       })
       const claimedEvent = await page.evaluate((eventID) => { try { return window.localStorage.getItem('zell-meta-purchase:' + eventID) } catch { return 'storage-blocked' } }, orderEventID)
       expect(receiptHeading === 'تم تسجيل طلبك', 'receipt heading = ' + String(receiptHeading))
@@ -271,6 +271,7 @@ export async function P08({ browser, expect, note }) {
         hasReceiptCookie: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER),
         purchaseEligible: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER + '_purchase' && cookie.value === '1'),
         rpcPaths: state.external.map((entry) => { try { return new URL(entry.url).pathname } catch { return '' } }).filter((pathname) => pathname.includes('/rest/')),
+        framePaths: await page.locator('iframe').evaluateAll((frames) => frames.map((frame) => { try { return new URL(frame.src).pathname } catch { return '' } })),
       })
       const hostFrame = await waitFor(
         () => page.frames().find((frame) => {
