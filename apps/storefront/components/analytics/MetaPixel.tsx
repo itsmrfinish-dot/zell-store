@@ -109,9 +109,14 @@ function installDocumentGuards(rt: PixelRuntime): void {
   document.addEventListener('click', onClick, true)
 }
 
-type Props = { pixelId: string; productIds: string[]; collectionSlugs: string[] }
+type Props = {
+  pixelId: string
+  productIds: string[]
+  collectionSlugs: string[]
+  purchaseOnly?: { eventID: string; value: number; currency: 'EGP' }
+}
 
-export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
+export function MetaPixel({ pixelId, productIds, collectionSlugs, purchaseOnly }: Props) {
   const pathname = usePathname()
   const initial = useRef({ pixelId, productIds, collectionSlugs })
 
@@ -140,8 +145,12 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
   useEffect(() => {
     const rt = getRuntime()
     rt.onLocationChange()
-    rt.track('PageView')
-    // الأحداث اللي اتنادت قبل ما المكوّن يشتغل (زي ViewContent في أول عرض) بعد PageView
+    if (purchaseOnly) {
+      rt.track('Purchase', { value: purchaseOnly.value, currency: purchaseOnly.currency }, purchaseOnly.eventID)
+    } else {
+      rt.track('PageView')
+    }
+    // الأحداث المعلقة تُفرغ بعد PageView، أو بعد Purchase في المضيف الداخلي.
     const boot = pixelBoot()
     for (const item of boot.pending.splice(0)) rt.track(item.event, item.params, item.eventID, item.receiptPurchase)
   }, [pathname])
