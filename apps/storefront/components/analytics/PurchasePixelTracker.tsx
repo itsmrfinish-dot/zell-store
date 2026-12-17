@@ -5,11 +5,11 @@ import { claimPurchaseEvent, generatePurchaseEventId, getPurchaseOrderData, purc
 import { trackReceiptPurchase } from '../../lib/analytics/pixelBridge'
 
 /** Fires one customer-data-free Purchase from a verified order receipt. */
-export function PurchasePixelTracker({ order }: { order: unknown }): null {
+export function PurchasePixelTracker({ order, enabled = false }: { order: unknown; enabled?: boolean }): null {
   const sentRef = useRef(false)
 
   useEffect(() => {
-    if (sentRef.current) return
+    if (!enabled || sentRef.current) return
     const orderData = getPurchaseOrderData(order)
     if (!orderData) return
     sentRef.current = true
@@ -37,7 +37,7 @@ export function PurchasePixelTracker({ order }: { order: unknown }): null {
     return () => {
       active = false
     }
-  }, [order])
+  }, [enabled, order])
 
   return null
 }
