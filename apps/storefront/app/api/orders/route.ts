@@ -1,4 +1,6 @@
 import { NextResponse, after, type NextRequest } from 'next/server'
+import metaPixelCAPIPurchase from '../../../../../backend/storefront/metaPixelCAPIPurchase'
+import { generatePurchaseEventId, getPurchaseOrderData } from '../../../lib/analytics/pixelEvents'
 import { isValidEgyptianPhone, parsePreferredDeliveryField, parseShippingMethodField } from '@zell/core'
 import { readCheckoutDeliverySettings } from '../../../lib/data/deliverySettings'
 import { restRpc } from '../../../lib/data/rpc'
@@ -270,6 +272,25 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!order.replayed) {
     after(async () => {
       await notifyNewOrder(order.order_number)
+    })
+    after(async () => {
+      try {
+        const purchase = getPurchaseOrderData(order)
+        if (!purchase) return
+        const eventID = await generatePurchaseEventId(purchase.orderNumber)
+        const configVars: { META_PIXEL_CAPI_TOKEN?: string; META_PIXEL_ID?: string } = {}
+        const capiToken = process.env['META_PIXEL_CAPI_TOKEN']
+        const pixelId = process.env['META_PIXEL_ID']
+        if (typeof capiToken === 'string') configVars.META_PIXEL_CAPI_TOKEN = capiToken
+        if (typeof pixelId === 'string') configVars.META_PIXEL_ID = pixelId
+        await metaPixelCAPIPurchase({
+          params: { orderId: purchase.orderNumber, eventId: eventID, value: purchase.totalPiastres / 100, currency: 'EGP' },
+          user: { id: 'storefront-api' },
+          configVars,
+        })
+      } catch (error) {
+        console.error('[orders] Meta Pixel CAPI Purchase failed :: ' + (error instanceof Error ? error.name : 'unknown'))
+      }
     })
   }
 
