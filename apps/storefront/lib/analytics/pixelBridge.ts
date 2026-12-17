@@ -10,7 +10,7 @@
 import type { PixelEvent, PixelParams } from './pixelEvents'
 
 export type PixelBridge = {
-  track: (event: PixelEvent, params?: PixelParams) => void
+  track: (event: PixelEvent, params?: PixelParams, eventID?: string, receiptPurchase?: boolean) => void
   isArmed: () => boolean
   needsFullNavigation: (href: string) => boolean
   /** §٢-٥ — الـ ID اتفضّى أو بقى غلط والمستند مفتوح: وقف لباقي عمر المستند. */
@@ -24,7 +24,7 @@ export type PixelBoot = {
   initialPath: string
   /** المستند مرّ على مسار محجوب (ع١). */
   visitedBlocked: boolean
-  pending: Array<{ event: PixelEvent; params: PixelParams | undefined }>
+  pending: Array<{ event: PixelEvent; params: PixelParams | undefined; eventID?: string; receiptPurchase?: boolean }>
   bridge: PixelBridge | null
   /** §٢-٥ — أهلية المستند من أول قيمة ID شافها في المتصفح (null = لسه). فاضي أو غلط ⇐ مش مؤهّل لباقي عمره. */
   eligible: boolean | null
@@ -42,6 +42,11 @@ export const PIXEL_PENDING_MAX = 20
 export function isBlockedPath(pathname: string): boolean {
   const path = pathname.toLowerCase()
   return path === '/order' || path.startsWith('/order/') || path === '/track' || path.startsWith('/track/')
+}
+
+/** True only for one order receipt route segment, never the tracking routes. */
+export function isOrderReceiptPath(pathname: string): boolean {
+  return /^\/order\/[^/]+\/?$/i.test(pathname)
 }
 
 const holder = globalThis as typeof globalThis & { __zellPixelBoot?: PixelBoot }
@@ -157,13 +162,29 @@ export function markPixelPath(pathname: string): void {
   }
 }
 
-export function trackPixel(event: PixelEvent, params?: PixelParams): void {
+export function trackPixel(event: PixelEvent, params?: PixelParams, eventID?: string): void {
   try {
     const boot = pixelBoot()
-    if (boot.bridge) boot.bridge.track(event, params)
-    else if (boot.pending.length < PIXEL_PENDING_MAX) boot.pending.push({ event, params })
+    if (boot.bridge) boot.bridge.track(event, params, eventID)
+    else if (boot.pending.length < PIXEL_PENDING_MAX) {
+      boot.pending.push({ event, params, ...(eventID ? { eventID } : {}) })
+    }
   } catch {
     // التتبّع عمره ما يرمي خطأ
+  }
+}
+
+/** Explicit purchase-only exception for a validated thank-you receipt route. */
+export function trackReceiptPurchase(params: PixelParams, eventID: string): void {
+  try {
+    if (typeof window === 'undefined' || !isOrderReceiptPath(window.location.pathname)) return
+    if (!/^[a-f0-9]{64}$/i.test(eventID)) return
+    const boot = pixelBoot()
+    if (boot.eligible !== true) return
+    if (boot.bridge) boot.bridge.track('Purchase', params, eventID, true)
+    else if (boot.pending.length < PIXEL_PENDING_MAX) boot.pending.push({ event: 'Purchase', params, eventID, receiptPurchase: true })
+  } catch {
+    // Pixel tracking never interrupts the receipt page.
   }
 }
 
