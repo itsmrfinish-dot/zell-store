@@ -526,5 +526,7 @@ export async function runMetaPixelCases(): Promise<{ passed: number; failures: P
     check('P05 only an explicit Purchase can cross the blocked receipt route, with no order number', [f.receiptPurchaseCalls.length, f.receiptPurchaseCalls[0] ?? null, JSON.stringify(f.receiptPurchaseCalls).includes(orderNumber)], [1, [ID, params, browserEventID], false])
   }
 
+  check('P06 isolated event host has a clean fixed URL', [classifyPath('/pixel-purchase-event', CATALOG), isCleanHref(at('/pixel-purchase-event'), ORIGIN, CATALOG)], ['clean', true])
+
   return { passed, failures }
 }
