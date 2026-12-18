@@ -68,7 +68,9 @@ let runtime: PixelRuntime | null = null
 function getRuntime(): PixelRuntime {
   if (runtime) return runtime
   const boot = pixelBoot()
-  runtime = createPixelRuntime(browserEnv(), boot.visitedBlocked || isBlockedPath(boot.initialPath))
+  const eventID = boot.receiptPurchaseEventID
+    const authorizedPurchase = eventID !== null && typeof window !== 'undefined' && isPurchaseEventPath(window.location.pathname, eventID)
+    runtime = createPixelRuntime(browserEnv(), (boot.visitedBlocked || isBlockedPath(boot.initialPath)) && !authorizedPurchase)
   return runtime
 }
 
