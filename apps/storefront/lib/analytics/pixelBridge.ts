@@ -197,10 +197,20 @@ export function trackReceiptPurchase(params: PixelParams, eventID: string): void
     const boot = pixelBoot()
     if (boot.eligible !== true || boot.pending.length >= PIXEL_PENDING_MAX) return
     const aliasPath = '/pixel-purchase-event/' + eventID
-    window.history.replaceState(window.history.state, '', aliasPath)
-    if (window.location.pathname !== aliasPath) return
+    const queuedPurchase = { event: 'Purchase' as const, params: { value, currency: 'EGP' }, eventID, receiptPurchase: true }
     boot.receiptPurchaseEventID = eventID
-    boot.pending.push({ event: 'Purchase', params: { value, currency: 'EGP' }, eventID, receiptPurchase: true })
+    boot.pending.push(queuedPurchase)
+    try {
+      window.history.replaceState(window.history.state, '', aliasPath)
+    } catch {
+      boot.pending = boot.pending.filter((item) => item !== queuedPurchase)
+      boot.receiptPurchaseEventID = null
+      return
+    }
+    if (window.location.pathname !== aliasPath) {
+      boot.pending = boot.pending.filter((item) => item !== queuedPurchase)
+      boot.receiptPurchaseEventID = null
+    }
   } catch {
     // Pixel tracking never interrupts the receipt page.
   }
