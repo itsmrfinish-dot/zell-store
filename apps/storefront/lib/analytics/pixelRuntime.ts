@@ -10,7 +10,7 @@
 import { normalizeMetaPixelId } from '@zell/core'
 import { canInit, cleanUrlFor, isBlockedPath, isCleanHref, isCleanReferrer, type PixelCatalog } from './metaPixel'
 import type { PixelEvent, PixelParams } from './pixelEvents'
-import { isOrderReceiptPath } from './pixelBridge'
+import { isPurchaseEventPath } from './pixelBridge'
 
 export const PIXEL_SDK_SRC = 'https://connect.facebook.net/en_US/fbevents.js'
 export const PIXEL_QUEUE_MAX = 20
@@ -274,21 +274,22 @@ export function createPixelRuntime(env: PixelEnv, initiallyTainted: boolean) {
 
     track(event: PixelEvent, params?: PixelParams, eventID?: string, receiptPurchase = false): void {
       try {
+        const currentPath = pathOf(env.href())
         if (receiptPurchase) {
           if (event !== 'Purchase' || typeof eventID !== 'string' || !/^[a-f0-9]{64}$/i.test(eventID)) return
-          if (!id || !isOrderReceiptPath(pathOf(env.href())) || !env.sendReceiptPurchase || !params) return
+          if (!isPurchaseEventPath(currentPath, eventID) || !id || tainted || phase === 'off' || !params) return
           if (Object.keys(params).some((key) => key !== 'value' && key !== 'currency')) return
           const value = params['value']
           if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || params['currency'] !== 'EGP') return
-          env.sendReceiptPurchase(id, { value, currency: 'EGP' }, eventID)
+          if (phase === 'ready') {
+            if (!isCleanHref(env.href(), env.origin, catalog)) { taint(); return }
+            send('Purchase', { value, currency: 'EGP' }, eventID)
+          } else if (queue.length < PIXEL_QUEUE_MAX) queue.push({ event: 'Purchase', params: { value, currency: 'EGP' }, eventID })
           return
         }
-        if (isBlockedPath(pathOf(env.href())) || tainted || phase === 'off') return
+        if (isBlockedPath(currentPath) || isPurchaseEventPath(currentPath) || tainted || phase === 'off') return
         if (phase === 'ready') {
-          if (!isCleanHref(env.href(), env.origin, catalog)) {
-            taint()
-            return
-          }
+          if (!isCleanHref(env.href(), env.origin, catalog)) { taint(); return }
           send(event, params, eventID)
           return
         }
