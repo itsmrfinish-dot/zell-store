@@ -212,10 +212,19 @@ export async function P06({ browser, expect, note }) {
     const receipt = await submitOrder(page, state, PLAIN_CUSTOMER)
     expect(!receipt.sameDocument, 'receipt was not a new document')
     expect(receipt.ms < 4000, 'receipt navigation took ' + String(receipt.ms) + 'ms')
+    const expectedPath = '/pixel-purchase-event/' + createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
     await sleep(6500)
+    const receiptUrl = page.url()
+    const purchaseSends = sends(state).filter((entry) => entry.event === 'Purchase')
+    const wrongPurchaseSends = purchaseSends.filter((entry) =>
+      new URL(entry.href).pathname !== expectedPath || entry.href.includes(ORDER_NUMBER) || entry.referrer.includes(ORDER_NUMBER),
+    )
     expect(blockedSends(state).length === 0, 'sends from a blocked url = ' + JSON.stringify(blockedSends(state)))
-    expect(sdkAppends(state, receipt.after).length === 0, 'sdk appended in receipt document')
-    note('evidence', { receiptMs: receipt.ms, newDocument: !receipt.sameDocument, sends: sends(state).length, blockedSends: blockedSends(state).length })
+    expect(sdkAppends(state, receipt.after).length === 1, 'authorized Purchase SDK was not appended exactly once in receipt document')
+    expect(new URL(receiptUrl).pathname === expectedPath, 'receipt URL = ' + receiptUrl)
+    expect(purchaseSends.length === 1, 'receipt Purchase sends = ' + String(purchaseSends.length))
+    expect(wrongPurchaseSends.length === 0, 'Purchase URL/referrer leaked the order number = ' + JSON.stringify(wrongPurchaseSends))
+    note('evidence', { receiptMs: receipt.ms, newDocument: !receipt.sameDocument, sends: sends(state).length, purchaseSends: purchaseSends.map((entry) => entry.href), blockedSends: blockedSends(state).length })
   } finally {
     await context.close()
   }
@@ -228,13 +237,22 @@ export async function P07({ browser, expect, note }) {
     await waitForInit(state, doc)
     const receipt = await submitOrder(page, state, PLAIN_CUSTOMER)
     expect(!receipt.sameDocument, 'receipt was not a new document')
+    const expectedPath = '/pixel-purchase-event/' + createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
     await sleep(4500)
     const purchaseSends = sends(state).filter((entry) => entry.event === 'Purchase')
-    const wrong = purchaseSends.filter((entry) => new URL(entry.href).pathname !== '/checkout')
-    expect(wrong.length === 0, 'Purchase sent from ' + JSON.stringify(wrong.map((entry) => entry.href)))
+    const receiptPurchaseCalls = tracks(state, receipt.after, 'Purchase')
+    const checkoutPurchaseCalls = tracks(state, doc, 'Purchase')
+    const wrong = purchaseSends.filter((entry) =>
+      new URL(entry.href).pathname !== expectedPath || entry.href.includes(ORDER_NUMBER) || entry.referrer.includes(ORDER_NUMBER),
+    )
+    expect(purchaseSends.length === 1, 'Purchase sends = ' + String(purchaseSends.length))
+    expect(wrong.length === 0, 'Purchase URL/referrer = ' + JSON.stringify(wrong.map((entry) => ({ href: entry.href, referrer: entry.referrer }))))
+    expect(checkoutPurchaseCalls.length === 0, 'Purchase called from checkout document = ' + String(checkoutPurchaseCalls.length))
+    expect(receiptPurchaseCalls.length === 1, 'receipt Purchase calls = ' + String(receiptPurchaseCalls.length))
     expect(blockedSends(state).length === 0, 'sends from a blocked url = ' + JSON.stringify(blockedSends(state)))
     note('evidence', {
-      purchaseCalls: tracks(state, doc, 'Purchase').length,
+      checkoutPurchaseCalls: checkoutPurchaseCalls.length,
+      receiptPurchaseCalls: receiptPurchaseCalls.length,
       purchaseSends: purchaseSends.map((entry) => entry.href),
       blockedSends: blockedSends(state).length,
     })
