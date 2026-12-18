@@ -220,6 +220,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const order = result.data
+  let purchaseEventID: string | null = null
+  try {
+    const generatedEventID = await generatePurchaseEventId(order.order_number)
+    purchaseEventID = generatedEventID === '' ? null : generatedEventID
+  } catch {
+    // Hash failure never changes the successful order response.
+  }
 
   // (٨) عمر الكوكي من الداتابيز — مش ثابت (§6.4ب · 0006c).
   //
@@ -258,6 +265,17 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       path: receiptCookiePath(order.order_number),
       maxAge: receiptMaxAge,
     })
+    if (purchaseEventID) {
+      response.cookies.set({
+        name: 'zell_receipt_alias_' + purchaseEventID,
+        value: order.order_number,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/pixel-purchase-event/' + purchaseEventID,
+        maxAge: receiptMaxAge,
+      })
+    }
   } else {
     // النافذة خلصت أصلاً — يعني replay لطلب أقدم من ٧ أيام. **ممنوع** نضبط
     // كوكي بتدّعي صلاحية مش موجودة؛ zell_get_order_receipt هترفضها برضه.
@@ -287,7 +305,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       try {
         const purchase = getPurchaseOrderData(order)
         if (!purchase) return
-        const eventID = await generatePurchaseEventId(purchase.orderNumber)
+        const eventID = purchaseEventID
+        if (!eventID) return
         const configVars: { META_PIXEL_CAPI_TOKEN?: string; META_PIXEL_ID?: string } = {}
         const capiToken = process.env['META_PIXEL_CAPI_TOKEN']
         const pixelId = process.env['META_PIXEL_ID']
