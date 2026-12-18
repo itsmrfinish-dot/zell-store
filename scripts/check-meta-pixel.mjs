@@ -110,15 +110,19 @@ const read = (file) => readFileSync(file, 'utf8')
   const start = capi.indexOf('const capiPayload = {')
   const end = capi.indexOf('\n  try {', start)
   const payload = start >= 0 && end > start ? capi.slice(start, end) : ''
-  const payloadCode = payload.replace(/\/\/.*$/gm, '')
-  const expectedShape =
-    payloadCode.includes("event_name: 'Purchase'") &&
-    payloadCode.includes('event_id: eventId') &&
-    payloadCode.includes("action_source: 'website'") &&
-    payloadCode.includes("event_source_url: 'https://myzill.com/'") &&
-    /custom_data:\s*\{\s*value,\s*currency:\s*'EGP'\s*\}/.test(payloadCode) &&
-    /data:\s*\[[\s\S]*\],\s*access_token:\s*capiToken/.test(payloadCode)
-  const noSensitiveData = !/\b(orderId|orderNumber|email|phone|name|user_data)\b/i.test(payloadCode)
+  const payloadCode = payload.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n')
+  const expectedFields = [
+    'data: [',
+    "event_name: 'Purchase'",
+    'event_id: eventId',
+    "action_source: 'website'",
+    "event_source_url: 'https://myzill.com/'",
+    "custom_data: { value, currency: 'EGP' }",
+  ].every((field) => payloadCode.includes(field))
+  const accessTokenTopLevel = /\],\s*access_token:\s*capiToken/.test(payloadCode)
+  const noTopLevelAmounts = !/^\s*(?:value|currency)\s*:/m.test(payloadCode)
+  const noSensitiveData = !/\b(orderId|orderNumber|order_number|email|phone|name|user_data)\b/i.test(payloadCode)
+  const expectedShape = expectedFields && accessTokenTopLevel && noTopLevelAmounts
   report('C10', expectedShape && noSensitiveData, 'payload_shape=' + expectedShape + ' no_sensitive_data=' + noSensitiveData)
 }
 
