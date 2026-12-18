@@ -106,7 +106,7 @@ const read = (file) => readFileSync(file, 'utf8')
 
 // C06 — كل page.tsx متصنّف: 9 أشكال مسموحة + محجوبين
 {
-  const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]', '/pixel-purchase-event']
+  const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]', '/pixel-purchase-event/[eventID]']
   const BLOCKED = ['/order/[orderNumber]', '/track']
   const appDir = path.join(SF, 'app')
   const routes = walk(appDir, (file) => /[\\/]page\.tsx$/.test(file)).map((file) => {
