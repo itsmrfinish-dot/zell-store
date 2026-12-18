@@ -141,17 +141,12 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
 
   useEffect(() => {
     const rt = getRuntime()
-    rt.onLocationChange()
-    if (purchaseOnly) {
-      rt.track('Purchase', { value: purchaseOnly.value, currency: purchaseOnly.currency }, purchaseOnly.eventID)
-    } else {
-      const boot = pixelBoot()
+    const boot = pixelBoot()
     const eventID = boot.receiptPurchaseEventID
     const purchaseOnly = eventID !== null && isPurchaseEventPath(pathname, eventID)
+    rt.onLocationChange()
     if (!purchaseOnly) rt.track('PageView')
-    }
-    // الأحداث المعلقة تُفرغ بعد PageView، أو بعد Purchase في المضيف الداخلي.
-    const boot = pixelBoot()
+    // Queue delivery keeps the receipt Purchase on its clean eventID path.
     for (const item of boot.pending.splice(0)) rt.track(item.event, item.params, item.eventID, item.receiptPurchase)
   }, [pathname])
 
