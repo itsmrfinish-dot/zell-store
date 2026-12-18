@@ -13,7 +13,7 @@ import {
   sdkReady,
   type PixelCatalog,
 } from './metaPixel'
-import { addToCartParams, initiateCheckoutParams, purchaseParams, viewContentParams } from './pixelEvents'
+import { addToCartParams, claimPurchaseEvent, generatePurchaseEventId, getPurchaseOrderData, initiateCheckoutParams, purchaseEventPayload, purchaseParams, viewContentParams } from './pixelEvents'
 import { createPixelRuntime, PIXEL_LOAD_TIMEOUT_MS, PIXEL_QUEUE_MAX, PIXEL_SDK_SRC, type FbqLike, type PixelEnv } from './pixelRuntime'
 import { decideEligibility } from './pixelBridge'
 
@@ -120,7 +120,7 @@ function tracks(calls: FakeCall[]): string[] {
   return calls.filter((c) => c[0] === 'track').map((c) => String(c[1]))
 }
 
-export function runMetaPixelCases(): { passed: number; failures: PixelCaseFailure[] } {
+export async function runMetaPixelCases(): Promise<{ passed: number; failures: PixelCaseFailure[] }> {
   // ── الـ ID ──
   check('M01 id: empty · spaces · letters · short · long · valid · trimmed', [
     normalizeMetaPixelId(''),
@@ -499,6 +499,37 @@ export function runMetaPixelCases(): { passed: number; failures: PixelCaseFailur
     f.runIdle()
     check('R31 history does not end at the current address (ambiguous = unknown): tainted, no request', [rt.isTainted(), f.log.filter((l) => l.startsWith('request'))], [true, []])
   }
+
+  // ── Purchase event ID, privacy, replay, and the one-event order-route exception ──
+  const orderNumber = 'FLM-ABC123'
+  const receipt = { order_number: orderNumber, total_piastres: 12345, items: [{ product_id: 7 }] }
+  const browserOrder = getPurchaseOrderData(receipt)
+  const serverOrder = getPurchaseOrderData({ order_number: orderNumber, total_piastres: 12345, replayed: false })
+  const browserEventID = browserOrder ? await generatePurchaseEventId(browserOrder.orderNumber) : ''
+  const serverEventID = serverOrder ? await generatePurchaseEventId(serverOrder.orderNumber) : ''
+  const eventPayload = browserOrder ? purchaseEventPayload(browserOrder, browserEventID) : null
+  check('P01 SHA-256 event ID is stable, hexadecimal, and excludes the human order number', [browserEventID === (browserOrder ? await generatePurchaseEventId(browserOrder.orderNumber) : ''), /^[a-f0-9]{64}$/.test(browserEventID), browserEventID.includes(orderNumber)], [true, true, false])
+  check('P02 receipt and create-order server projections derive the identical Purchase event payload', [browserEventID, serverEventID, eventPayload], [serverEventID, browserEventID, { eventID: browserEventID, value: 123.45, currency: 'EGP' }])
+  check('P03 outgoing Purchase payload never includes the order number', eventPayload ? [Object.keys(eventPayload).sort(), JSON.stringify(eventPayload).includes(orderNumber)] : null, [['currency', 'eventID', 'value'], false])
+  check('P04 create-order replay is rejected and local storage claims a purchase only once', [getPurchaseOrderData({ order_number: orderNumber, total_piastres: 12345, replayed: true }), (() => { const values = new Map<string, string>(); const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } }; return [claimPurchaseEvent(storage, browserEventID), claimPurchaseEvent(storage, browserEventID)] })()], [null, [true, false]])
+  {
+    const purchasePath = '/pixel-purchase-event/' + browserEventID
+    const f = fakeEnv(purchasePath)
+    const rt = createPixelRuntime(f.env, false)
+    rt.arm(ID, CATALOG, { hrefs: [at(purchasePath)], overflow: false })
+    f.runIdle()
+    f.execute()
+    f.load()
+    const params = { value: 123.45, currency: 'EGP' }
+    rt.track('Purchase', params, browserEventID, true)
+    rt.track('PageView', undefined, browserEventID, true)
+    rt.track('Purchase', params, browserEventID, false)
+    const purchaseCalls = f.sdkCalls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')
+    const eventOptions = purchaseCalls[0]?.[3] ?? null
+    check('P05 only an explicit Purchase crosses the clean hashed alias', [purchaseCalls.length, eventOptions, tracks(f.sdkCalls), JSON.stringify(purchaseCalls).includes(orderNumber), rt.isTainted()], [1, { eventID: browserEventID }, ['Purchase'], false, false])
+  }
+
+  check('P06 only hashed Purchase alias paths are clean', [classifyPath('/pixel-purchase-event/' + 'a'.repeat(64), CATALOG), isCleanHref(at('/pixel-purchase-event/' + 'a'.repeat(64)), ORIGIN, CATALOG), classifyPath('/pixel-purchase-event', CATALOG)], ['clean', true, 'unknown'])
 
   return { passed, failures }
 }

@@ -1,4 +1,6 @@
 import { NextResponse, after, type NextRequest } from 'next/server'
+import metaPixelCAPIPurchase from '../../../../../backend/storefront/metaPixelCAPIPurchase'
+import { generatePurchaseEventId, getPurchaseOrderData } from '../../../lib/analytics/pixelEvents'
 import { isValidEgyptianPhone, parsePreferredDeliveryField, parseShippingMethodField } from '@zell/core'
 import { readCheckoutDeliverySettings } from '../../../lib/data/deliverySettings'
 import { restRpc } from '../../../lib/data/rpc'
@@ -218,6 +220,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const order = result.data
+  let purchaseEventID: string | null = null
+  try {
+    const generatedEventID = await generatePurchaseEventId(order.order_number)
+    purchaseEventID = generatedEventID === '' ? null : generatedEventID
+  } catch {
+    // Hash failure never changes the successful order response.
+  }
 
   // (٨) عمر الكوكي من الداتابيز — مش ثابت (§6.4ب · 0006c).
   //
@@ -246,6 +255,27 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       path: receiptCookiePath(order.order_number),
       maxAge: receiptMaxAge,
     })
+    // Server-only eligibility bit: direct/replayed receipt visits never fire browser Purchase.
+    response.cookies.set({
+      name: receiptCookieName(order.order_number) + '_purchase',
+      value: order.replayed ? '0' : '1',
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      path: receiptCookiePath(order.order_number),
+      maxAge: receiptMaxAge,
+    })
+    if (purchaseEventID) {
+      response.cookies.set({
+        name: 'zell_receipt_alias_' + purchaseEventID,
+        value: order.order_number,
+        httpOnly: true,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        path: '/pixel-purchase-event/' + purchaseEventID,
+        maxAge: receiptMaxAge,
+      })
+    }
   } else {
     // النافذة خلصت أصلاً — يعني replay لطلب أقدم من ٧ أيام. **ممنوع** نضبط
     // كوكي بتدّعي صلاحية مش موجودة؛ zell_get_order_receipt هترفضها برضه.
@@ -270,6 +300,26 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   if (!order.replayed) {
     after(async () => {
       await notifyNewOrder(order.order_number)
+    })
+    after(async () => {
+      try {
+        const purchase = getPurchaseOrderData(order)
+        if (!purchase) return
+        const eventID = purchaseEventID
+        if (!eventID) return
+        const configVars: { META_PIXEL_CAPI_TOKEN?: string; META_PIXEL_ID?: string } = {}
+        const capiToken = process.env['META_PIXEL_CAPI_TOKEN']
+        const pixelId = process.env['META_PIXEL_ID']
+        if (typeof capiToken === 'string') configVars.META_PIXEL_CAPI_TOKEN = capiToken
+        if (typeof pixelId === 'string') configVars.META_PIXEL_ID = pixelId
+        await metaPixelCAPIPurchase({
+          params: { orderId: purchase.orderNumber, eventId: eventID, value: purchase.totalPiastres / 100, currency: 'EGP' },
+          user: { id: 'storefront-api' },
+          configVars,
+        })
+      } catch (error) {
+        console.error('[orders] Meta Pixel CAPI Purchase failed :: ' + (error instanceof Error ? error.name : 'unknown'))
+      }
     })
   }
 

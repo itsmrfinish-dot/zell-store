@@ -43,7 +43,7 @@ import {
 import { canonicalOrderJson, normalizeOrder } from '../../lib/orders/canonical'
 import { useCart } from '../../lib/cart'
 import { navigateToReceipt, trackPixel } from '../../lib/analytics/pixelBridge'
-import { initiateCheckoutParams, purchaseParams } from '../../lib/analytics/pixelEvents'
+import { initiateCheckoutParams } from '../../lib/analytics/pixelEvents'
 import { clearCheckoutDraft, readCheckoutDraft, saveCheckoutDraft } from '../../lib/drafts'
 import { couponBlockReason, couponDraftCode, couponPayloadField, estimateCoupon, isCouponErrorCode } from '../../lib/orders/couponCheckout'
 import { useCheckoutCoupon } from '../../lib/useCheckoutCoupon'
@@ -514,9 +514,6 @@ export function CheckoutForm({
         // المسودة بتتمسح بعد نجاح الطلب والسلة، ومفيش حفظ تاني بعدها
         orderPlacedRef.current = true
         clearCheckoutDraft()
-        // META-PIXEL §٢-٤ — Purchase من رد السيرفر (replayed = false بس)، قبل التنقل ومن غير انتظار
-        const purchase = purchaseParams(result, entries.map((entry) => ({ productId: entry.product.id, quantity: entry.line.quantity })))
-        if (purchase !== null) trackPixel('Purchase', purchase)
         // META-PIXEL §٢-٢ ع٢ — في المستند المسلّح الإيصال مستند جديد، وإلا router.push زي الأول
         navigateToReceipt(router, '/order/' + result.order.orderNumber)
         return

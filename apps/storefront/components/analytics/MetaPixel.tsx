@@ -7,7 +7,7 @@
 import { useEffect, useRef } from 'react'
 import { usePathname } from 'next/navigation'
 import { createPixelRuntime, type FbqLike, type PixelEnv, type PixelRuntime } from '../../lib/analytics/pixelRuntime'
-import { isBlockedPath, pixelBoot, pixelPrior } from '../../lib/analytics/pixelBridge'
+import { isBlockedPath, isPurchaseEventPath, pixelBoot, pixelPrior } from '../../lib/analytics/pixelBridge'
 
 type FbqStub = FbqLike & { push?: unknown; loaded?: boolean; version?: string; disablePushState?: boolean }
 type PixelWindow = Window & { fbq?: FbqStub; _fbq?: FbqStub }
@@ -68,7 +68,9 @@ let runtime: PixelRuntime | null = null
 function getRuntime(): PixelRuntime {
   if (runtime) return runtime
   const boot = pixelBoot()
-  runtime = createPixelRuntime(browserEnv(), boot.visitedBlocked || isBlockedPath(boot.initialPath))
+  const eventID = boot.receiptPurchaseEventID
+    const authorizedPurchase = eventID !== null && typeof window !== 'undefined' && isPurchaseEventPath(window.location.pathname, eventID)
+    runtime = createPixelRuntime(browserEnv(), (boot.visitedBlocked || isBlockedPath(boot.initialPath)) && !authorizedPurchase)
   return runtime
 }
 
@@ -117,7 +119,11 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
     const rt = getRuntime()
     const first = initial.current
     // ع١-ب — العناوين اللي المستند مرّ بيها قبل ما الـ runtime يوصل
-    rt.arm(first.pixelId, { productIds: new Set(first.productIds), collectionSlugs: new Set(first.collectionSlugs) }, pixelPrior())
+    const boot = pixelBoot()
+    const eventID = boot.receiptPurchaseEventID
+    const purchaseOnly = eventID !== null && isPurchaseEventPath(window.location.pathname, eventID)
+    const prior = purchaseOnly ? { hrefs: [window.location.href], overflow: false } : pixelPrior()
+    rt.arm(first.pixelId, { productIds: new Set(first.productIds), collectionSlugs: new Set(first.collectionSlugs) }, prior)
     // §٢-٥ — disable من MetaPixelLoader لما الـ ID يتفضّى والمستند مفتوح (المكوّن ده مابيترسمش تاني ساعتها)
     pixelBoot().bridge = {
       track: rt.track,
@@ -137,11 +143,13 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
 
   useEffect(() => {
     const rt = getRuntime()
-    rt.onLocationChange()
-    rt.track('PageView')
-    // الأحداث اللي اتنادت قبل ما المكوّن يشتغل (زي ViewContent في أول عرض) بعد PageView
     const boot = pixelBoot()
-    for (const item of boot.pending.splice(0)) rt.track(item.event, item.params)
+    const eventID = boot.receiptPurchaseEventID
+    const purchaseOnly = eventID !== null && isPurchaseEventPath(window.location.pathname, eventID)
+    rt.onLocationChange()
+    if (!purchaseOnly) rt.track('PageView')
+    // Queue delivery keeps the receipt Purchase on its clean eventID path.
+    for (const item of boot.pending.splice(0)) rt.track(item.event, item.params, item.eventID, item.receiptPurchase)
   }, [pathname])
 
   return null

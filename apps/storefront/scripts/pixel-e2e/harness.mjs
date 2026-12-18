@@ -5,6 +5,7 @@
  *    ماعدا https://connect.facebook.net/en_US/fbevents.js اللي بيترد عليه بالسكربت الوهمي (fake-fbevents.js).
  * 🔒 POST /api/orders بيترد عليه من الاختبار نفسه في المتصفح (مابيوصلش للسيرفر)، وكود CheckoutForm هو اللي بيشتغل.
  */
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import path from 'node:path'
@@ -228,6 +229,14 @@ async function handleRoute(route, state) {
     }
     if (parsed.origin === ORIGIN && parsed.pathname === '/api/orders' && request.method() === 'POST') {
       state.orders.push(request.postData() || '')
+      const receiptPath = '/order/' + ORDER_NUMBER
+      const receiptCookieName = 'zell_rcpt_' + ORDER_NUMBER
+      const aliasEventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
+      await request.frame().page().context().addCookies([
+        { name: receiptCookieName, value: 'pixel-e2e-receipt-secret', domain: '127.0.0.1', path: receiptPath, httpOnly: true, sameSite: 'Lax' },
+        { name: receiptCookieName + '_purchase', value: state.replayed ? '0' : '1', domain: '127.0.0.1', path: receiptPath, httpOnly: true, sameSite: 'Lax' },
+        { name: 'zell_receipt_alias_' + aliasEventID, value: ORDER_NUMBER, domain: '127.0.0.1', path: '/pixel-purchase-event/' + aliasEventID, httpOnly: true, sameSite: 'Lax' },
+      ])
       try {
         await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(orderBody(state.replayed === true)) })
       } catch {

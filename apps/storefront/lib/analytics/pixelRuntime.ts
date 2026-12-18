@@ -10,6 +10,7 @@
 import { normalizeMetaPixelId } from '@zell/core'
 import { canInit, cleanUrlFor, isBlockedPath, isCleanHref, isCleanReferrer, type PixelCatalog } from './metaPixel'
 import type { PixelEvent, PixelParams } from './pixelEvents'
+import { isPurchaseEventPath } from './pixelBridge'
 
 export const PIXEL_SDK_SRC = 'https://connect.facebook.net/en_US/fbevents.js'
 export const PIXEL_QUEUE_MAX = 20
@@ -23,6 +24,8 @@ export type PixelEnv = {
   referrer: string
   replaceUrl: (url: string) => void
   getFbq: () => FbqLike | undefined
+  /** Sends only a validated receipt Purchase through a clean, no-referrer frame. */
+  sendReceiptPurchase?: (pixelId: string, params: PixelParams, eventID: string) => void
   /** الطابور المؤقت المعتاد فاضي، وعليه disablePushState بس (من غير الـ ID). */
   installStub: () => void
   loadScript: (src: string, onLoad: () => void, onError: () => void) => void
@@ -61,7 +64,7 @@ export function createPixelRuntime(env: PixelEnv, initiallyTainted: boolean) {
   let sdkRequested = false
   let id = ''
   let catalog: PixelCatalog = EMPTY_CATALOG
-  let queue: Array<{ event: PixelEvent; params: PixelParams | undefined }> = []
+  let queue: Array<{ event: PixelEvent; params: PixelParams | undefined; eventID?: string }> = []
 
   function clearStubQueue(): void {
     const fbq = env.getFbq()
@@ -128,11 +131,14 @@ export function createPixelRuntime(env: PixelEnv, initiallyTainted: boolean) {
     return true
   }
 
-  function send(event: PixelEvent, params: PixelParams | undefined): void {
+  function send(event: PixelEvent, params: PixelParams | undefined, eventID?: string): void {
     const fbq = env.getFbq()
     if (!fbq) return
     try {
-      if (params) fbq('track', event, params)
+      const options = eventID ? { eventID } : undefined
+      if (params && options) fbq('track', event, params, options)
+      else if (params) fbq('track', event, params)
+      else if (options) fbq('track', event, {}, options)
       else fbq('track', event)
     } catch {
       // التتبّع عمره ما يرمي خطأ
@@ -149,7 +155,7 @@ export function createPixelRuntime(env: PixelEnv, initiallyTainted: boolean) {
         taint()
         return
       }
-      send(item.event, item.params)
+      send(item.event, item.params, item.eventID)
     }
   }
 
@@ -266,18 +272,28 @@ export function createPixelRuntime(env: PixelEnv, initiallyTainted: boolean) {
       if (!isCleanHref(env.href(), env.origin, catalog)) taint()
     },
 
-    track(event: PixelEvent, params?: PixelParams): void {
+    track(event: PixelEvent, params?: PixelParams, eventID?: string, receiptPurchase = false): void {
       try {
-        if (tainted || phase === 'off') return
-        if (phase === 'ready') {
-          if (!isCleanHref(env.href(), env.origin, catalog)) {
-            taint()
-            return
-          }
-          send(event, params)
+        const currentPath = pathOf(env.href())
+        if (receiptPurchase) {
+          if (event !== 'Purchase' || typeof eventID !== 'string' || !/^[a-f0-9]{64}$/i.test(eventID)) return
+          if (!isPurchaseEventPath(currentPath, eventID) || !id || tainted || phase === 'off' || !params) return
+          if (Object.keys(params).some((key) => key !== 'value' && key !== 'currency')) return
+          const value = params['value']
+          if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || params['currency'] !== 'EGP') return
+          if (phase === 'ready') {
+            if (!isCleanHref(env.href(), env.origin, catalog)) { taint(); return }
+            send('Purchase', { value, currency: 'EGP' }, eventID)
+          } else if (queue.length < PIXEL_QUEUE_MAX) queue.push({ event: 'Purchase', params: { value, currency: 'EGP' }, eventID })
           return
         }
-        if (queue.length < PIXEL_QUEUE_MAX) queue.push({ event, params })
+        if (isBlockedPath(currentPath) || isPurchaseEventPath(currentPath) || tainted || phase === 'off') return
+        if (phase === 'ready') {
+          if (!isCleanHref(env.href(), env.origin, catalog)) { taint(); return }
+          send(event, params, eventID)
+          return
+        }
+        if (queue.length < PIXEL_QUEUE_MAX) queue.push({ event, params, ...(eventID ? { eventID } : {}) })
       } catch {
         // التتبّع عمره ما يرمي خطأ
       }

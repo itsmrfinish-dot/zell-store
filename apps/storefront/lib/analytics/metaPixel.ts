@@ -32,6 +32,7 @@ export type PathState = 'clean' | 'blocked' | 'unknown'
 
 export function classifyPath(pathname: string, catalog: PixelCatalog): PathState {
   if (isBlockedPath(pathname)) return 'blocked'
+  if (/^\/pixel-purchase-event\/[a-f0-9]{64}$/i.test(pathname)) return 'clean'
   if (PIXEL_STATIC_PATHS.includes(pathname)) return 'clean'
   const parts = pathname.split('/')
   if (parts.length !== 3 || parts[0] !== '') return 'unknown'

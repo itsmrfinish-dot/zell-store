@@ -91,18 +91,44 @@ const read = (file) => readFileSync(file, 'utf8')
   report('C04', bad.length === 0, bad.join(','))
 }
 
-// C05 — Purchase قبل navigateToReceipt ومن غير await
+// C05 — Purchase is exclusive to the verified receipt; CAPI is scheduled after new creation
 {
-  const text = read(path.join(SF, 'components', 'store', 'CheckoutForm.tsx'))
-  const purchase = text.indexOf("trackPixel('Purchase'")
-  const nav = text.indexOf('navigateToReceipt(router')
-  const lines = text.split('\n').filter((line) => line.includes("trackPixel('Purchase'") || line.includes('navigateToReceipt(router'))
-  report('C05', purchase > 0 && nav > purchase && lines.every((line) => !/\bawait\b/.test(line)), 'purchase=' + purchase + ' nav=' + nav)
+  const checkout = read(path.join(SF, 'components', 'store', 'CheckoutForm.tsx'))
+  const receipt = read(path.join(SF, 'app', 'order', '[orderNumber]', 'page.tsx'))
+  const route = read(path.join(SF, 'app', 'api', 'orders', 'route.ts'))
+  const purchase = checkout.indexOf("trackPixel('Purchase'")
+  const tracker = receipt.includes('PurchasePixelTracker order={receipt}') && receipt.includes("enabled={store.get(receiptCookieName(orderNumber) + '_purchase')?.value === '1'}")
+  const replayGate = route.includes("value: order.replayed ? '0' : '1'")
+  const capi = route.indexOf('metaPixelCAPIPurchase(')
+  const after = route.lastIndexOf('after(async () => {', capi)
+  report('C05', purchase === -1 && tracker && replayGate && capi > after, 'checkout_purchase=' + purchase + ' receipt_tracker=' + tracker + ' replay_gate=' + replayGate + ' after_capi=' + (capi > after))
+}
+
+// C10 — CAPI Purchase uses Meta's website event shape and excludes order/customer data
+{
+  const capi = read(path.join(ROOT, 'backend', 'storefront', 'metaPixelCAPIPurchase.ts'))
+  const start = capi.indexOf('const capiPayload = {')
+  const end = capi.indexOf('\n  try {', start)
+  const payload = start >= 0 && end > start ? capi.slice(start, end) : ''
+  const payloadCode = payload.split('\n').filter((line) => !/^\s*\/\//.test(line)).join('\n')
+  const expectedFields = [
+    'data: [',
+    "event_name: 'Purchase'",
+    'event_id: eventId',
+    "action_source: 'website'",
+    "event_source_url: 'https://myzill.com/'",
+    "custom_data: { value, currency: 'EGP' }",
+  ].every((field) => payloadCode.includes(field))
+  const accessTokenTopLevel = /\],\s*access_token:\s*capiToken/.test(payloadCode)
+  const noTopLevelAmounts = !/^\s*(?:value|currency)\s*:/m.test(payloadCode)
+  const noSensitiveData = !/\b(orderId|orderNumber|order_number|email|phone|name|user_data)\b/i.test(payloadCode)
+  const expectedShape = expectedFields && accessTokenTopLevel && noTopLevelAmounts
+  report('C10', expectedShape && noSensitiveData, 'payload_shape=' + expectedShape + ' no_sensitive_data=' + noSensitiveData)
 }
 
 // C06 — كل page.tsx متصنّف: 9 أشكال مسموحة + محجوبين
 {
-  const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]']
+  const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]', '/pixel-purchase-event/[eventID]']
   const BLOCKED = ['/order/[orderNumber]', '/track']
   const appDir = path.join(SF, 'app')
   const routes = walk(appDir, (file) => /[\\/]page\.tsx$/.test(file)).map((file) => {
