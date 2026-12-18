@@ -272,6 +272,8 @@ export async function P08({ browser, expect, note }) {
         purchaseEligible: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER + '_purchase' && cookie.value === '1'),
         rpcPaths: state.external.map((entry) => { try { return new URL(entry.url).pathname } catch { return '' } }).filter((pathname) => pathname.includes('/rest/')),
         framePaths: await page.locator('iframe').evaluateAll((frames) => frames.map((frame) => { try { return new URL(frame.src).pathname } catch { return '' } })),
+        actualFramePaths: page.frames().map((frame) => { try { const pathname = new URL(frame.url()).pathname; return pathname.startsWith('/order/') ? '/order/[redacted]' : pathname } catch { return 'unavailable' } }),
+        pageErrors: state.pageErrors,
       })
       const hostFrame = await waitFor(
         () => page.frames().find((frame) => {
