@@ -393,7 +393,15 @@ async function failureCase(browser, expect, note, label, fake, waitStage) {
     if (waitStage === 'exec') await waitFor(() => fakeExecs(state, doc)[0], 15000, 'fake exec')
     if (waitStage === 'init') await waitForInit(state, doc)
     await sleep(1500)
-    const receipt = await submitOrder(page, state, PLAIN_CUSTOMER)
+    await submitOrder(page, state, PLAIN_CUSTOMER)
+    const expectedReceiptPath = '/pixel-purchase-event/' + createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
+    const aliasPath = await waitFor(() => {
+      try {
+        return new URL(page.url()).pathname === expectedReceiptPath ? expectedReceiptPath : null
+      } catch { return null }
+    }, 15000, label + ': clean hashed Purchase URL')
+    const receiptUrl = page.url()
+    const receiptHeading = await page.locator('h1').first().textContent().catch(() => null)
     const cartLines = await page.evaluate(() => {
       try {
         const raw = window.localStorage.getItem('zell-cart-v2')
@@ -403,10 +411,12 @@ async function failureCase(browser, expect, note, label, fake, waitStage) {
       }
     })
     const errors = state.pageErrors.filter((message) => !message.includes('FAKE_FBEVENTS_THROW'))
-    expect(receipt.url.includes('/order/' + ORDER_NUMBER), label + ': no receipt navigation')
+    expect(new URL(receiptUrl).pathname === aliasPath && aliasPath === expectedReceiptPath, label + ': receipt navigation = ' + receiptUrl)
+    expect(!receiptUrl.includes(ORDER_NUMBER), label + ': human order number in receipt URL')
+    expect(receiptHeading === 'تم تسجيل طلبك', label + ': receipt heading = ' + String(receiptHeading))
     expect(cartLines === 0, label + ': cart lines after order = ' + String(cartLines))
     expect(errors.length === 0, label + ': page errors ' + JSON.stringify(errors))
-    note(label, { receipt: receipt.url.replace(ORIGIN, ''), cartLines, pageErrors: state.pageErrors })
+    note(label, { receipt: receiptUrl.replace(ORIGIN, ''), cartLines, pageErrors: state.pageErrors })
   } finally {
     await context.close()
   }

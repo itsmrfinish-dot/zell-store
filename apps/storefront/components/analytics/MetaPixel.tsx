@@ -121,7 +121,7 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
     // ع١-ب — العناوين اللي المستند مرّ بيها قبل ما الـ runtime يوصل
     const boot = pixelBoot()
     const eventID = boot.receiptPurchaseEventID
-    const purchaseOnly = eventID !== null && isPurchaseEventPath(pathname, eventID)
+    const purchaseOnly = eventID !== null && isPurchaseEventPath(window.location.pathname, eventID)
     const prior = purchaseOnly ? { hrefs: [window.location.href], overflow: false } : pixelPrior()
     rt.arm(first.pixelId, { productIds: new Set(first.productIds), collectionSlugs: new Set(first.collectionSlugs) }, prior)
     // §٢-٥ — disable من MetaPixelLoader لما الـ ID يتفضّى والمستند مفتوح (المكوّن ده مابيترسمش تاني ساعتها)
@@ -145,7 +145,7 @@ export function MetaPixel({ pixelId, productIds, collectionSlugs }: Props) {
     const rt = getRuntime()
     const boot = pixelBoot()
     const eventID = boot.receiptPurchaseEventID
-    const purchaseOnly = eventID !== null && isPurchaseEventPath(pathname, eventID)
+    const purchaseOnly = eventID !== null && isPurchaseEventPath(window.location.pathname, eventID)
     rt.onLocationChange()
     if (!purchaseOnly) rt.track('PageView')
     // Queue delivery keeps the receipt Purchase on its clean eventID path.

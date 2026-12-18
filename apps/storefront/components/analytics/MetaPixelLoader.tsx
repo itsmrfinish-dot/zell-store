@@ -9,16 +9,32 @@
  * أهلية المستند (مراجعة 05a11e7): أول قيمة ID في المتصفح بتثبّتها (pixelEligible)؛ مستند بدأ فاضي مابيتسلّحش أبدًا.
  */
 import dynamic from 'next/dynamic'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { disablePixel, isBlockedPath, markPixelPath, pixelEligible } from '../../lib/analytics/pixelBridge'
+import { disablePixel, isBlockedPath, isPurchaseEventPath, markPixelPath, pixelBoot, pixelEligible, RECEIPT_PURCHASE_READY_EVENT } from '../../lib/analytics/pixelBridge'
 
 const MetaPixel = dynamic(() => import('./MetaPixel').then((mod) => mod.MetaPixel), { ssr: false })
 
 export function MetaPixelLoader(props: { pixelId: string; productIds: string[]; collectionSlugs: string[] }) {
   const pathname = usePathname()
-  // §٢-٥ — الأهلية بتتثبت من أول قيمة يشوفها المستند: بدأ فاضي أو غلط ⇐ مابيتسلّحش أبدًا حتى لو وصل ID صالح بعدين
-  const off = !pixelEligible(props.pixelId) || isBlockedPath(pathname)
+  const [receiptPurchaseReady, setReceiptPurchaseReady] = useState(false)
+
+  useEffect(() => {
+    const activateReceiptPurchase = (): void => {
+      const eventID = pixelBoot().receiptPurchaseEventID
+      if (eventID !== null && isPurchaseEventPath(window.location.pathname, eventID)) {
+        setReceiptPurchaseReady(true)
+      }
+    }
+    window.addEventListener(RECEIPT_PURCHASE_READY_EVENT, activateReceiptPurchase)
+    activateReceiptPurchase()
+    return () => window.removeEventListener(RECEIPT_PURCHASE_READY_EVENT, activateReceiptPurchase)
+  }, [])
+
+  const eventID = pixelBoot().receiptPurchaseEventID
+  const authorizedReceiptPurchase = receiptPurchaseReady && eventID !== null && typeof window !== 'undefined' && isPurchaseEventPath(window.location.pathname, eventID)
+  // A validated hash-only Purchase is the sole exception to the receipt path block.
+  const off = !pixelEligible(props.pixelId) || (isBlockedPath(pathname) && !authorizedReceiptPurchase)
   useEffect(() => {
     markPixelPath(pathname)
   }, [pathname])

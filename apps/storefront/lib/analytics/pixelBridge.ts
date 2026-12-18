@@ -40,6 +40,7 @@ export type PixelBoot = {
 }
 
 export const PIXEL_PENDING_MAX = 20
+export const RECEIPT_PURCHASE_READY_EVENT = 'zell:receipt-purchase-ready'
 
 /** §٢-٢ — المسارات المحجوبة: /order و/order/* و/track و/track/*. */
 export function isBlockedPath(pathname: string): boolean {
@@ -210,7 +211,9 @@ export function trackReceiptPurchase(params: PixelParams, eventID: string): void
     if (window.location.pathname !== aliasPath) {
       boot.pending = boot.pending.filter((item) => item !== queuedPurchase)
       boot.receiptPurchaseEventID = null
+      return
     }
+    window.dispatchEvent(new Event(RECEIPT_PURCHASE_READY_EVENT))
   } catch {
     // Pixel tracking never interrupts the receipt page.
   }
