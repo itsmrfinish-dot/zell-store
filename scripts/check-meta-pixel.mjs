@@ -104,6 +104,17 @@ const read = (file) => readFileSync(file, 'utf8')
   report('C05', purchase === -1 && tracker && replayGate && capi > after, 'checkout_purchase=' + purchase + ' receipt_tracker=' + tracker + ' replay_gate=' + replayGate + ' after_capi=' + (capi > after))
 }
 
+// C06 — CAPI Purchase uses Meta's website event shape and excludes order/customer data
+{
+  const capi = read(path.join(ROOT, 'backend', 'storefront', 'metaPixelCAPIPurchase.ts'))
+  const start = capi.indexOf('const capiPayload = {')
+  const end = capi.indexOf('\n  try {', start)
+  const payload = start >= 0 && end > start ? capi.slice(start, end) : ''
+  const expectedShape = /data:\s*\[\s*\{\s*event_name:\s*'Purchase'[\s\S]*?event_id:\s*eventId[\s\S]*?action_source:\s*'website'[\s\S]*?event_source_url:\s*'https:\/\/myzill\.com\/'[\s\S]*?custom_data:\s*\{\s*value,\s*currency:\s*'EGP'\s*\}\s*\}\s*\],\s*access_token:\s*capiToken/.test(payload)
+  const noSensitiveData = !/\b(orderId|orderNumber|email|phone|name|user_data)\b/i.test(payload)
+  report('C06', expectedShape && noSensitiveData, 'payload_shape=' + expectedShape + ' no_sensitive_data=' + noSensitiveData)
+}
+
 // C06 — كل page.tsx متصنّف: 9 أشكال مسموحة + محجوبين
 {
   const ALLOWED = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/product/[productId]', '/collection/[slug]', '/policies/[key]', '/pixel-purchase-event/[eventID]']

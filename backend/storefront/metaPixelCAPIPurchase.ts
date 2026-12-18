@@ -39,7 +39,7 @@ export default async function (req: {
   }
 
   // Validate event data
-  if (!orderId || !eventId || typeof value !== 'number' || value < 0 || !currency) {
+  if (!orderId || !eventId || typeof value !== 'number' || value < 0 || currency !== 'EGP') {
     return { sent: false, reason: 'invalid_params' }
   }
 
@@ -51,9 +51,9 @@ export default async function (req: {
         event_name: 'Purchase',
         event_time: Math.floor(Date.now() / 1000), // Unix timestamp
         event_id: eventId, // Same event_id as browser event for deduplication
-        event_source_url: '', // Server-side, no URL
-        currency: currency,
-        value: value,
+        action_source: 'website',
+        event_source_url: 'https://myzill.com/',
+        custom_data: { value, currency: 'EGP' },
         // No customer data (hashed email, phone, etc.) — Advanced Matching OFF
       },
     ],
