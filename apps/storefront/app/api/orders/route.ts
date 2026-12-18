@@ -1,3 +1,4 @@
+import { isIP } from 'node:net'
 import { NextResponse, after, type NextRequest } from 'next/server'
 import metaPixelCAPIPurchase from '../../../../../backend/storefront/metaPixelCAPIPurchase'
 import { generatePurchaseEventId, getPurchaseOrderData } from '../../../lib/analytics/pixelEvents'
@@ -298,6 +299,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // تليجرام، ومهلة الراوت مش مهدّدة، وأي فشل مستحيل يأثّر على الرد ولا على
   // كوكي الإيصال (§7.1).
   if (!order.replayed) {
+    const clientIpCandidate =
+      request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || request.headers.get('x-real-ip')?.trim()
+    const clientIpAddress = clientIpCandidate && isIP(clientIpCandidate) ? clientIpCandidate : undefined
+    const clientUserAgent = request.headers.get('user-agent')?.trim() || undefined
+    const fbp = request.cookies.get('_fbp')?.value
+    const fbc = request.cookies.get('_fbc')?.value
+
     after(async () => {
       await notifyNewOrder(order.order_number)
     })
@@ -313,7 +321,16 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
         if (typeof capiToken === 'string') configVars.META_PIXEL_CAPI_TOKEN = capiToken
         if (typeof pixelId === 'string') configVars.META_PIXEL_ID = pixelId
         await metaPixelCAPIPurchase({
-          params: { orderId: purchase.orderNumber, eventId: eventID, value: purchase.totalPiastres / 100, currency: 'EGP' },
+          params: {
+            orderId: purchase.orderNumber,
+            eventId: eventID,
+            value: purchase.totalPiastres / 100,
+            currency: 'EGP',
+            ...(clientIpAddress ? { clientIpAddress } : {}),
+            ...(clientUserAgent ? { clientUserAgent } : {}),
+            ...(fbp ? { fbp } : {}),
+            ...(fbc ? { fbc } : {}),
+          },
           user: { id: 'storefront-api' },
           configVars,
         })

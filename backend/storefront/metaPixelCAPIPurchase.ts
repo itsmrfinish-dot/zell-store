@@ -3,8 +3,8 @@
  *
  * Sends the Purchase event to Meta via the Conversions API for server-side tracking.
  * Uses the same event_id as the browser Purchase event for deduplication.
- * 🔒 No customer data (email, phone, name) — no Advanced Matching.
- * 🔒 No human order number exposed.
+ * 🔒 user_data is limited to client IP, user agent, and the _fbp/_fbc cookies.
+ * 🔒 Never send phone, email, name, or the human order number to Meta.
  *
  * CAPI token: read from environment configuration (META_PIXEL_CAPI_TOKEN).
  * Safe no-op when token is absent or empty: returns { sent: false, reason: 'token_missing' }.
@@ -15,6 +15,10 @@ type MetaPixelCAPIPurchaseParams = {
   eventId: string
   value: number
   currency: string
+  clientIpAddress?: string
+  clientUserAgent?: string
+  fbp?: string
+  fbc?: string
 }
 
 type CAPIPurchaseResponse = { sent: false; reason: 'token_missing' | 'invalid_params' } | { sent: true; event_id: string }
@@ -24,7 +28,7 @@ export default async function (req: {
   user: { id: string }
   configVars: { META_PIXEL_CAPI_TOKEN?: string; META_PIXEL_ID?: string }
 }): Promise<CAPIPurchaseResponse> {
-  const { orderId, eventId, value, currency } = req.params
+  const { orderId, eventId, value, currency, clientIpAddress, clientUserAgent, fbp, fbc } = req.params
   const capiToken = req.configVars.META_PIXEL_CAPI_TOKEN
   const pixelId = req.configVars.META_PIXEL_ID
 
@@ -43,6 +47,13 @@ export default async function (req: {
     return { sent: false, reason: 'invalid_params' }
   }
 
+  const userData = {
+    ...(typeof clientIpAddress === 'string' && clientIpAddress.trim() ? { client_ip_address: clientIpAddress.trim() } : {}),
+    ...(typeof clientUserAgent === 'string' && clientUserAgent.trim() ? { client_user_agent: clientUserAgent.trim() } : {}),
+    ...(typeof fbp === 'string' && fbp.trim() ? { fbp: fbp.trim() } : {}),
+    ...(typeof fbc === 'string' && fbc.trim() ? { fbc: fbc.trim() } : {}),
+  }
+
   // Build the CAPI request payload
   // Per Meta docs, CAPI Purchase event structure
   const capiPayload = {
@@ -54,7 +65,7 @@ export default async function (req: {
         action_source: 'website',
         event_source_url: 'https://myzill.com/',
         custom_data: { value, currency: 'EGP' },
-        // No customer data (hashed email, phone, etc.) — Advanced Matching OFF
+        user_data: userData,
       },
     ],
     access_token: capiToken,

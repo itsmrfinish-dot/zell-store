@@ -121,9 +121,27 @@ const read = (file) => readFileSync(file, 'utf8')
   ].every((field) => payloadCode.includes(field))
   const accessTokenTopLevel = /\],\s*access_token:\s*capiToken/.test(payloadCode)
   const noTopLevelAmounts = !/^\s*(?:value|currency)\s*:/m.test(payloadCode)
-  const noSensitiveData = !/\b(orderId|orderNumber|order_number|email|phone|name|user_data)\b/i.test(payloadCode)
+  const noSensitiveData = !/\b(orderId|orderNumber|order_number|email|phone|name|ph|em)\b/i.test(payloadCode)
   const expectedShape = expectedFields && accessTokenTopLevel && noTopLevelAmounts
   report('C10', expectedShape && noSensitiveData, 'payload_shape=' + expectedShape + ' no_sensitive_data=' + noSensitiveData)
+}
+
+// C11 — only the approved request metadata reaches CAPI user_data
+{
+  const capi = read(path.join(ROOT, 'backend', 'storefront', 'metaPixelCAPIPurchase.ts'))
+  const route = read(path.join(SF, 'app', 'api', 'orders', 'route.ts'))
+  const userDataStart = capi.indexOf('const userData = {')
+  const userDataEnd = capi.indexOf('\n  }', userDataStart)
+  const userDataCode = userDataStart >= 0 && userDataEnd > userDataStart ? capi.slice(userDataStart, userDataEnd) : ''
+  const payloadStart = capi.indexOf('const capiPayload = {')
+  const payloadEnd = capi.indexOf('\n  try {', payloadStart)
+  const payloadCode = payloadStart >= 0 && payloadEnd > payloadStart ? capi.slice(payloadStart, payloadEnd) : ''
+  const allowedUserData = ['client_ip_address: clientIpAddress', 'client_user_agent: clientUserAgent', 'fbp: fbp', 'fbc: fbc'].every((field) => userDataCode.includes(field))
+  const noForbiddenUserData = !/\b(ph|em|email|phone|first_name|last_name|name|orderId|orderNumber|order_number)\b/i.test(userDataCode)
+  const payloadUsesAllowlist = payloadCode.includes('user_data: userData')
+  const requestSources = ["request.headers.get('x-forwarded-for')", "request.headers.get('user-agent')", "request.cookies.get('_fbp')", "request.cookies.get('_fbc')"].every((source) => route.includes(source))
+  const forwardedFields = ['clientIpAddress', 'clientUserAgent', 'fbp', 'fbc'].every((field) => route.includes(field))
+  report('C11', allowedUserData && noForbiddenUserData && payloadUsesAllowlist && requestSources && forwardedFields, 'allowlist=' + allowedUserData + ' no_pii=' + noForbiddenUserData + ' request_sources=' + requestSources + ' forwarded=' + forwardedFields)
 }
 
 // C06 — كل page.tsx متصنّف: 9 أشكال مسموحة + محجوبين
