@@ -253,7 +253,7 @@ export async function P08({ browser, expect, note }) {
       const checkoutDoc = await gotoLoad(page, ORIGIN + '/checkout')
       await waitForInit(state, checkoutDoc)
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER)
-      const receiptCookies = await context.cookies(page.url())
+      const receiptCookies = await context.cookies(ORIGIN + '/order/' + ORDER_NUMBER)
       const receiptHeading = await page.locator('h1').first().textContent().catch(() => null)
       const eventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
       expect(receiptHeading === 'تم تسجيل طلبك', 'receipt heading = ' + String(receiptHeading))
