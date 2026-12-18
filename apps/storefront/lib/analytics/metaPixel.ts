@@ -14,7 +14,7 @@ export { isBlockedPath }
 
 export type PixelCatalog = { productIds: ReadonlySet<string>; collectionSlugs: ReadonlySet<string> }
 
-export const PIXEL_STATIC_PATHS: readonly string[] = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools', '/pixel-purchase-event']
+export const PIXEL_STATIC_PATHS: readonly string[] = ['/', '/products', '/collections', '/cart', '/checkout', '/installation-tools']
 export const PIXEL_POLICY_KEYS: readonly string[] = ['terms', 'shipping', 'returns', 'privacy']
 export const PIXEL_HASHES: Readonly<Record<string, string>> = { '/': '#products' }
 const FBCLID = /^[A-Za-z0-9_-]{1,500}$/
@@ -32,6 +32,7 @@ export type PathState = 'clean' | 'blocked' | 'unknown'
 
 export function classifyPath(pathname: string, catalog: PixelCatalog): PathState {
   if (isBlockedPath(pathname)) return 'blocked'
+  if (/^\/pixel-purchase-event\/[a-f0-9]{64}$/i.test(pathname)) return 'clean'
   if (PIXEL_STATIC_PATHS.includes(pathname)) return 'clean'
   const parts = pathname.split('/')
   if (parts.length !== 3 || parts[0] !== '') return 'unknown'
