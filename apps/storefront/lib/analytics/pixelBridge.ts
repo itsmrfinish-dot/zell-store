@@ -8,7 +8,6 @@
  * ⚠️ مفيش أي نداء لـ fbq هنا. الأحداث قبل تسجيل الجسر بتستنى في الذاكرة (20 بالكتير) ومابتطلعش لأي مكان.
  */
 import type { PixelEvent, PixelParams } from './pixelEvents'
-import { sendPurchaseInSafeFrame } from './purchasePixelFrame'
 
 export type PixelBridge = {
   track: (event: PixelEvent, params?: PixelParams, eventID?: string, receiptPurchase?: boolean) => void
@@ -29,6 +28,7 @@ export type PixelBoot = {
   bridge: PixelBridge | null
   /** §٢-٥ — أهلية المستند من أول قيمة ID شافها في المتصفح (null = لسه). فاضي أو غلط ⇐ مش مؤهّل لباقي عمره. */
   eligible: boolean | null
+  receiptPurchaseEventID: string | null
   /** Public pixel ID retained for the explicit receipt-only safe-frame transport. */
   pixelId: string
   /** ع١-ب — عناوين المستند قبل التسليح (تقريب لسجل التنقّل فيه)، بحد PIXEL_SEEN_MAX. */
@@ -52,6 +52,13 @@ export function isOrderReceiptPath(pathname: string): boolean {
   return /^\/order\/[^/]+\/?$/i.test(pathname)
 }
 
+/** Matches only the clean alias route for this Purchase event. */
+export function isPurchaseEventPath(pathname: string, eventID?: string): boolean {
+  const match = /^\/pixel-purchase-event\/([a-f0-9]{64})$/i.exec(pathname)
+  const pathEventID = match?.[1]
+  return typeof pathEventID === 'string' && (eventID === undefined || pathEventID.toLowerCase() === eventID.toLowerCase())
+}
+
 const holder = globalThis as typeof globalThis & { __zellPixelBoot?: PixelBoot }
 
 export function pixelBoot(): PixelBoot {
@@ -64,6 +71,7 @@ export function pixelBoot(): PixelBoot {
       pending: [],
       bridge: null,
       eligible: null,
+      receiptPurchaseEventID: null,
       pixelId: '',
       seen: typeof window === 'undefined' ? [] : [window.location.href],
       seenOverflow: false,
@@ -169,11 +177,10 @@ export function markPixelPath(pathname: string): void {
 
 export function trackPixel(event: PixelEvent, params?: PixelParams, eventID?: string): void {
   try {
+    if (typeof window !== 'undefined' && (isBlockedPath(window.location.pathname) || isPurchaseEventPath(window.location.pathname))) return
     const boot = pixelBoot()
     if (boot.bridge) boot.bridge.track(event, params, eventID)
-    else if (boot.pending.length < PIXEL_PENDING_MAX) {
-      boot.pending.push({ event, params, ...(eventID ? { eventID } : {}) })
-    }
+    else if (boot.pending.length < PIXEL_PENDING_MAX) boot.pending.push({ event, params, ...(eventID ? { eventID } : {}) })
   } catch {
     // التتبّع عمره ما يرمي خطأ
   }
@@ -184,10 +191,16 @@ export function trackReceiptPurchase(params: PixelParams, eventID: string): void
   try {
     if (typeof window === 'undefined' || !isOrderReceiptPath(window.location.pathname)) return
     if (!/^[a-f0-9]{64}$/i.test(eventID)) return
+    if (Object.keys(params).some((key) => key !== 'value' && key !== 'currency')) return
+    const value = params['value']
+    if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || params['currency'] !== 'EGP') return
     const boot = pixelBoot()
-    if (boot.eligible !== true) return
-    if (boot.bridge) boot.bridge.track('Purchase', params, eventID, true)
-    else sendPurchaseInSafeFrame(boot.pixelId, params, eventID)
+    if (boot.eligible !== true || boot.pending.length >= PIXEL_PENDING_MAX) return
+    const aliasPath = '/pixel-purchase-event/' + eventID
+    window.history.replaceState(window.history.state, '', aliasPath)
+    if (window.location.pathname !== aliasPath) return
+    boot.receiptPurchaseEventID = eventID
+    boot.pending.push({ event: 'Purchase', params: { value, currency: 'EGP' }, eventID, receiptPurchase: true })
   } catch {
     // Pixel tracking never interrupts the receipt page.
   }
