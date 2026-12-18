@@ -11,14 +11,14 @@
 import dynamic from 'next/dynamic'
 import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
-import { disablePixel, markPixelPath, pixelEligible } from '../../lib/analytics/pixelBridge'
+import { disablePixel, isBlockedPath, markPixelPath, pixelEligible } from '../../lib/analytics/pixelBridge'
 
 const MetaPixel = dynamic(() => import('./MetaPixel').then((mod) => mod.MetaPixel), { ssr: false })
 
 export function MetaPixelLoader(props: { pixelId: string; productIds: string[]; collectionSlugs: string[] }) {
   const pathname = usePathname()
   // §٢-٥ — الأهلية بتتثبت من أول قيمة يشوفها المستند: بدأ فاضي أو غلط ⇐ مابيتسلّحش أبدًا حتى لو وصل ID صالح بعدين
-  const off = !pixelEligible(props.pixelId) || pathname === '/pixel-purchase-event'
+  const off = !pixelEligible(props.pixelId) || isBlockedPath(pathname)
   useEffect(() => {
     markPixelPath(pathname)
   }, [pathname])
