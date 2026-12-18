@@ -42,7 +42,6 @@ function fakeEnv(start: string, referrer = '') {
   let href = at(start)
   const log: string[] = []
   const sdkCalls: FakeCall[] = []
-  const receiptPurchaseCalls: unknown[][] = []
   let fbq: (FbqLike & { queue?: unknown[] }) | undefined
   let idle: (() => void) | null = null
   let timer: (() => void) | null = null
@@ -60,7 +59,6 @@ function fakeEnv(start: string, referrer = '') {
       href = ORIGIN + url
     },
     getFbq: () => fbq,
-    sendReceiptPurchase: (pixelId, params, eventID) => receiptPurchaseCalls.push([pixelId, params, eventID]),
     installStub: () => {
       log.push('stub')
       const stub = ((...args: unknown[]) => {
@@ -89,7 +87,6 @@ function fakeEnv(start: string, referrer = '') {
     env,
     log,
     sdkCalls,
-    receiptPurchaseCalls,
     setHref: (path: string) => {
       href = at(path)
     },
@@ -516,17 +513,23 @@ export async function runMetaPixelCases(): Promise<{ passed: number; failures: P
   check('P03 outgoing Purchase payload never includes the order number', eventPayload ? [Object.keys(eventPayload).sort(), JSON.stringify(eventPayload).includes(orderNumber)] : null, [['currency', 'eventID', 'value'], false])
   check('P04 create-order replay is rejected and local storage claims a purchase only once', [getPurchaseOrderData({ order_number: orderNumber, total_piastres: 12345, replayed: true }), (() => { const values = new Map<string, string>(); const storage = { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => { values.set(key, value) } }; return [claimPurchaseEvent(storage, browserEventID), claimPurchaseEvent(storage, browserEventID)] })()], [null, [true, false]])
   {
-    const f = fakeEnv('/order/' + orderNumber)
+    const purchasePath = '/pixel-purchase-event/' + browserEventID
+    const f = fakeEnv(purchasePath)
     const rt = createPixelRuntime(f.env, false)
-    rt.arm(ID, CATALOG, { hrefs: [at('/order/' + orderNumber)], overflow: false })
+    rt.arm(ID, CATALOG, { hrefs: [at(purchasePath)], overflow: false })
+    f.runIdle()
+    f.execute()
+    f.load()
     const params = { value: 123.45, currency: 'EGP' }
     rt.track('Purchase', params, browserEventID, true)
     rt.track('PageView', undefined, browserEventID, true)
     rt.track('Purchase', params, browserEventID, false)
-    check('P05 only an explicit Purchase can cross the blocked receipt route, with no order number', [f.receiptPurchaseCalls.length, f.receiptPurchaseCalls[0] ?? null, JSON.stringify(f.receiptPurchaseCalls).includes(orderNumber)], [1, [ID, params, browserEventID], false])
+    const purchaseCalls = f.sdkCalls.filter((call) => call[0] === 'track' && call[1] === 'Purchase')
+    const eventOptions = purchaseCalls[0]?.[3] ?? null
+    check('P05 only an explicit Purchase crosses the clean hashed alias', [purchaseCalls.length, eventOptions, tracks(f.sdkCalls), JSON.stringify(purchaseCalls).includes(orderNumber), rt.isTainted()], [1, { eventID: browserEventID }, ['Purchase'], false, false])
   }
 
-  check('P06 isolated event host has a clean fixed URL', [classifyPath('/pixel-purchase-event', CATALOG), isCleanHref(at('/pixel-purchase-event'), ORIGIN, CATALOG)], ['clean', true])
+  check('P06 only hashed Purchase alias paths are clean', [classifyPath('/pixel-purchase-event/' + 'a'.repeat(64), CATALOG), isCleanHref(at('/pixel-purchase-event/' + 'a'.repeat(64)), ORIGIN, CATALOG), classifyPath('/pixel-purchase-event', CATALOG)], ['clean', true, 'unknown'])
 
   return { passed, failures }
 }
