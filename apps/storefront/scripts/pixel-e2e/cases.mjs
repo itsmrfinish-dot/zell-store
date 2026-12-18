@@ -245,7 +245,7 @@ export async function P07({ browser, expect, note }) {
 
 export async function P08({ browser, expect, note }) {
   const states = []
-  // (أ) Purchase from the verified receipt document, with a clean URL and stable eventID
+  // (أ) Purchase from the verified receipt after replacing its URL with the hash-only alias.
   {
     const { context, page, state } = await openContext(browser, { cart: CART_PIECE_3 })
     states.push(state)
@@ -255,57 +255,41 @@ export async function P08({ browser, expect, note }) {
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER)
       const receiptCookies = await context.cookies(page.url())
       const receiptHeading = await page.locator('h1').first().textContent().catch(() => null)
-      const orderEventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
-      const trackerState = await page.evaluate(() => {
-        const boot = window.__zellPixelBoot
-        return { eligible: boot?.eligible ?? null, pixelIdValid: typeof boot?.pixelId === 'string' && /^\d{10,20}$/.test(boot.pixelId), bridge: Boolean(boot?.bridge), pending: (boot?.pending || []).map((item) => ({ event: item.event, receiptPurchase: item.receiptPurchase })) }
-      })
-      const claimedEvent = await page.evaluate((eventID) => { try { return window.localStorage.getItem('zell-meta-purchase:' + eventID) } catch { return 'storage-blocked' } }, orderEventID)
+      const eventID = createHash('sha256').update('zell-store-purchase:' + ORDER_NUMBER).digest('hex')
       expect(receiptHeading === 'تم تسجيل طلبك', 'receipt heading = ' + String(receiptHeading))
       expect(receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER), 'receipt cookie missing')
       expect(receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER + '_purchase' && cookie.value === '1'), 'fresh-order marker missing')
-      expect(trackerState.eligible === true && trackerState.bridge, 'Pixel bridge state = ' + JSON.stringify(trackerState))
-      expect(claimedEvent === 'sent', 'tracker did not claim event: ' + String(claimedEvent))
-      note('receipt evidence', {
-        heading: receiptHeading,
-        hasReceiptCookie: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER),
-        purchaseEligible: receiptCookies.some((cookie) => cookie.name === 'zell_rcpt_' + ORDER_NUMBER + '_purchase' && cookie.value === '1'),
-        rpcPaths: state.external.map((entry) => { try { return new URL(entry.url).pathname } catch { return '' } }).filter((pathname) => pathname.includes('/rest/')),
-        framePaths: await page.locator('iframe').evaluateAll((frames) => frames.map((frame) => { try { return new URL(frame.src).pathname } catch { return '' } })),
-        actualFramePaths: page.frames().map((frame) => { try { const pathname = new URL(frame.url()).pathname; return pathname.startsWith('/order/') ? '/order/[redacted]' : pathname } catch { return 'unavailable' } }),
-        pageErrors: state.pageErrors,
-      })
-      const hostFrame = await waitFor(
-        () => page.frames().find((frame) => {
-          try { return new URL(frame.url()).pathname === '/pixel-purchase-event' } catch { return false }
-        }) || null,
-        15000,
-        'clean Purchase event frame',
-      )
-      const receiptDoc = await docOf(hostFrame)
+      const aliasPath = await waitFor(() => {
+        try {
+          const pathname = new URL(page.url()).pathname
+          return /^\/pixel-purchase-event\/[a-f0-9]{64}$/i.test(pathname) ? pathname : null
+        } catch { return null }
+      }, 15000, 'clean hashed Purchase URL')
+      expect(aliasPath === '/pixel-purchase-event/' + eventID, 'Purchase alias URL = ' + String(aliasPath))
+      const receiptDoc = await docOf(page)
       await waitForInit(state, receiptDoc)
       const purchase = await waitFor(() => tracks(state, receiptDoc, 'Purchase')[0] || null, 15000, 'receipt Purchase')
       const params = purchase.args[2] || null
       const eventOptions = purchase.args[3] || null
-      const keys = params ? Object.keys(params).sort() : []
-      const expectedEventID = orderEventID
-      expect(JSON.stringify(keys) === JSON.stringify(['currency', 'value']), 'Purchase keys = ' + JSON.stringify(keys))
+      expect(params !== null && Object.keys(params).sort().join(',') === 'currency,value', 'Purchase params = ' + JSON.stringify(params))
       expect(params !== null && params.value === 267 && params.currency === 'EGP', 'Purchase value/currency = ' + JSON.stringify(params))
-      expect(eventOptions !== null && eventOptions.eventID === expectedEventID, 'Purchase eventID = ' + JSON.stringify(eventOptions))
+      expect(eventOptions !== null && eventOptions.eventID === eventID, 'Purchase eventID = ' + JSON.stringify(eventOptions))
       const purchaseSends = sends(state).filter((entry) => entry.event === 'Purchase')
       expect(purchaseSends.length === 1, 'Purchase sends = ' + String(purchaseSends.length))
       const purchaseSend = purchaseSends[0] || null
-      expect(purchaseSend !== null && new URL(purchaseSend.href).pathname === '/pixel-purchase-event' && purchaseSend.referrer === '', 'Purchase URL/referrer = ' + JSON.stringify(purchaseSend))
+      expect(purchaseSend !== null && new URL(purchaseSend.href).pathname === aliasPath && !purchaseSend.referrer.includes(ORDER_NUMBER), 'Purchase URL/referrer = ' + JSON.stringify(purchaseSend))
       expect(!JSON.stringify({ params, eventOptions, purchaseSend }).includes(ORDER_NUMBER), 'human order number reached Meta')
       expect(!JSON.stringify({ params, eventOptions, purchaseSend }).includes('PRIVATE_'), 'customer data reached Meta')
-      expect(state.orders.length === 1 && state.orders[0].includes(PRIVATE_CUSTOMER.name), 'order body did not reach the mocked /api/orders')
-      expect(receipt.url.includes('/order/'), 'receipt navigation failed: ' + receipt.url)
-      note('purchase', { params, eventOptions, purchaseSend, receiptNewDocument: !receipt.sameDocument })
+      expect(state.orders.length === 1 && state.orders[0].includes(PRIVATE_CUSTOMER.name), 'order body did not reach mocked /api/orders')
+      await page.reload({ waitUntil: 'load' })
+      await sleep(1000)
+      expect(sends(state).filter((entry) => entry.event === 'Purchase').length === 1, 'refresh duplicated Purchase')
+      note('purchase', { params, eventOptions, purchaseSend, receiptNewDocument: !receipt.sameDocument, refreshed: true })
     } finally {
       await context.close()
     }
   }
-  // (ب) replayed = true ⇐ marker cookie suppresses the browser Purchase too
+  // (ب) replayed = true suppresses the browser Purchase as well as CAPI.
   {
     const { context, page, state } = await openContext(browser, { cart: CART_PIECE })
     states.push(state)
@@ -314,12 +298,10 @@ export async function P08({ browser, expect, note }) {
       await waitForInit(state, checkoutDoc)
       const receipt = await submitOrder(page, state, PRIVATE_CUSTOMER, { replayed: true })
       await sleep(2000)
-      const purchaseFrame = page.frames().some((frame) => {
-        try { return new URL(frame.url()).pathname === '/pixel-purchase-event' } catch { return false }
-      })
-      expect(!purchaseFrame && sends(state).filter((entry) => entry.event === 'Purchase').length === 0, 'Purchase sent for replayed = true')
+      const aliasPath = new URL(page.url()).pathname
+      expect(!aliasPath.startsWith('/pixel-purchase-event/') && sends(state).filter((entry) => entry.event === 'Purchase').length === 0, 'Purchase sent for replayed = true')
       expect(receipt.url.includes('/order/'), 'no receipt navigation for replayed = true')
-      note('replayed', { purchaseFrame, purchaseSends: sends(state).filter((entry) => entry.event === 'Purchase').length })
+      note('replayed', { purchaseAlias: aliasPath.startsWith('/pixel-purchase-event/'), purchaseSends: sends(state).filter((entry) => entry.event === 'Purchase').length })
     } finally {
       await context.close()
     }
